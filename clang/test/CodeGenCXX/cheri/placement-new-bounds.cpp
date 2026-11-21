@@ -37,12 +37,12 @@ Foo *test_foo_not_aligned() { return new Foo; }
 
 // AGGRESSIVE-LABEL: @_Z26test_foo_not_aligned_arrayv(
 // AGGRESSIVE-NEXT:  entry:
-// AGGRESSIVE-NEXT:    [[CALL:%.*]] = tail call noalias noundef nonnull dereferenceable(8) addrspace(200) ptr addrspace(200) @_Znam(i64 noundef zeroext 8) #[[ATTR5]]
+// AGGRESSIVE-NEXT:    [[CALL:%.*]] = tail call noalias noundef nonnull dereferenceable(8) addrspace(200) ptr addrspace(200) @_Znam(i64 noundef zeroext 8) #[[ATTR6:[0-9]+]]
 // AGGRESSIVE-NEXT:    ret ptr addrspace(200) [[CALL]]
 //
 // CONSERVATIVE-LABEL: @_Z26test_foo_not_aligned_arrayv(
 // CONSERVATIVE-NEXT:  entry:
-// CONSERVATIVE-NEXT:    [[CALL:%.*]] = tail call noalias noundef nonnull dereferenceable(8) addrspace(200) ptr addrspace(200) @_Znam(i64 noundef zeroext 8) #[[ATTR3]]
+// CONSERVATIVE-NEXT:    [[CALL:%.*]] = tail call noalias noundef nonnull dereferenceable(8) addrspace(200) ptr addrspace(200) @_Znam(i64 noundef zeroext 8) #[[ATTR4:[0-9]+]]
 // CONSERVATIVE-NEXT:    ret ptr addrspace(200) [[CALL]]
 //
 Foo *test_foo_not_aligned_array() { return new Foo[2]; }
@@ -54,7 +54,7 @@ Foo *test_foo_not_aligned_array() { return new Foo[2]; }
 // AGGRESSIVE-NEXT:    [[TMP1:%.*]] = icmp slt i32 [[N]], 0
 // AGGRESSIVE-NEXT:    [[TMP2:%.*]] = shl nuw nsw i64 [[TMP0]], 2
 // AGGRESSIVE-NEXT:    [[TMP3:%.*]] = select i1 [[TMP1]], i64 -1, i64 [[TMP2]]
-// AGGRESSIVE-NEXT:    [[CALL:%.*]] = tail call noalias noundef nonnull addrspace(200) ptr addrspace(200) @_Znam(i64 noundef zeroext [[TMP3]]) #[[ATTR5]]
+// AGGRESSIVE-NEXT:    [[CALL:%.*]] = tail call noalias noundef nonnull addrspace(200) ptr addrspace(200) @_Znam(i64 noundef zeroext [[TMP3]]) #[[ATTR6]]
 // AGGRESSIVE-NEXT:    ret ptr addrspace(200) [[CALL]]
 //
 // CONSERVATIVE-LABEL: @_Z35test_foo_not_aligned_array_nonconsti(
@@ -63,7 +63,7 @@ Foo *test_foo_not_aligned_array() { return new Foo[2]; }
 // CONSERVATIVE-NEXT:    [[TMP1:%.*]] = icmp slt i32 [[N]], 0
 // CONSERVATIVE-NEXT:    [[TMP2:%.*]] = shl nuw nsw i64 [[TMP0]], 2
 // CONSERVATIVE-NEXT:    [[TMP3:%.*]] = select i1 [[TMP1]], i64 -1, i64 [[TMP2]]
-// CONSERVATIVE-NEXT:    [[CALL:%.*]] = tail call noalias noundef nonnull addrspace(200) ptr addrspace(200) @_Znam(i64 noundef zeroext [[TMP3]]) #[[ATTR3]]
+// CONSERVATIVE-NEXT:    [[CALL:%.*]] = tail call noalias noundef nonnull addrspace(200) ptr addrspace(200) @_Znam(i64 noundef zeroext [[TMP3]]) #[[ATTR4]]
 // CONSERVATIVE-NEXT:    ret ptr addrspace(200) [[CALL]]
 //
 Foo *test_foo_not_aligned_array_nonconst(int n) { return new Foo[n]; }
@@ -74,8 +74,8 @@ Foo *test_foo_not_aligned_array_nonconst(int n) { return new Foo[n]; }
 
 // AGGRESSIVE-LABEL: @_Z17test_foo_nonallocPv(
 // AGGRESSIVE-NEXT:  entry:
-// AGGRESSIVE-NEXT:    [[TMP0:%.*]] = tail call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[BUFFER:%.*]], i64 4)
-// AGGRESSIVE-NEXT:    ret ptr addrspace(200) [[TMP0]]
+// AGGRESSIVE-NEXT:    [[NEW_WITH_BOUNDS:%.*]] = tail call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[BUFFER:%.*]], i64 4)
+// AGGRESSIVE-NEXT:    ret ptr addrspace(200) [[NEW_WITH_BOUNDS]]
 //
 // CONSERVATIVE-LABEL: @_Z17test_foo_nonallocPv(
 // CONSERVATIVE-NEXT:  entry:
@@ -85,8 +85,8 @@ Foo *test_foo_nonalloc(void* buffer) { return new (buffer) Foo; }
 
 // AGGRESSIVE-LABEL: @_Z23test_foo_nonalloc_arrayPv(
 // AGGRESSIVE-NEXT:  entry:
-// AGGRESSIVE-NEXT:    [[TMP0:%.*]] = tail call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[BUFFER:%.*]], i64 8)
-// AGGRESSIVE-NEXT:    ret ptr addrspace(200) [[TMP0]]
+// AGGRESSIVE-NEXT:    [[NEW_WITH_BOUNDS:%.*]] = tail call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[BUFFER:%.*]], i64 8)
+// AGGRESSIVE-NEXT:    ret ptr addrspace(200) [[NEW_WITH_BOUNDS]]
 //
 // CONSERVATIVE-LABEL: @_Z23test_foo_nonalloc_arrayPv(
 // CONSERVATIVE-NEXT:  entry:
@@ -101,8 +101,8 @@ Foo *test_foo_nonalloc_array(void* buffer) { return new (buffer) Foo[2]; }
 // AGGRESSIVE-NEXT:    [[TMP1:%.*]] = icmp slt i32 [[N]], 0
 // AGGRESSIVE-NEXT:    [[TMP2:%.*]] = shl nuw nsw i64 [[TMP0]], 2
 // AGGRESSIVE-NEXT:    [[TMP3:%.*]] = select i1 [[TMP1]], i64 -1, i64 [[TMP2]]
-// AGGRESSIVE-NEXT:    [[TMP4:%.*]] = tail call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[BUFFER:%.*]], i64 [[TMP3]])
-// AGGRESSIVE-NEXT:    ret ptr addrspace(200) [[TMP4]]
+// AGGRESSIVE-NEXT:    [[NEW_WITH_BOUNDS:%.*]] = tail call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[BUFFER:%.*]], i64 [[TMP3]])
+// AGGRESSIVE-NEXT:    ret ptr addrspace(200) [[NEW_WITH_BOUNDS]]
 //
 // CONSERVATIVE-LABEL: @_Z32test_foo_nonalloc_array_nonconstPvi(
 // CONSERVATIVE-NEXT:  entry:

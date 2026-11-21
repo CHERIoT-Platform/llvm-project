@@ -830,6 +830,19 @@ bool llvm::inferNonMandatoryLibFuncAttrs(Function &F,
     Changed |= setWillReturn(F);
     Changed |= setDoesNotCapture(F, 0);
     break;
+  // void * heap_allocate(Timeout * timeout, AllocatorCapability heapCapability, size_t size, uint32_t flags)
+  case LibFunc_heap_allocate:
+    Changed |= setAllocFamily(F, "cheriot_heap_allocate");
+    Changed |= setAllocKind(F, AllocFnKind::Alloc | AllocFnKind::Zeroed);
+    Changed |= setAllocSize(F, 2, std::nullopt);
+    Changed |= setRetDoesNotAlias(F);
+    break;
+  // int heap_free(AllocatorCapability heapCapability, void * ptr)
+  case LibFunc_heap_free:
+    Changed |= setAllocFamily(F, "cheriot_heap_allocate");
+    Changed |= setAllocKind(F, AllocFnKind::Free);
+    Changed |= setAllocatedPointerParam(F, 1);
+    break;
   case LibFunc_fseek:
   case LibFunc_ftell:
   case LibFunc_fgetc:

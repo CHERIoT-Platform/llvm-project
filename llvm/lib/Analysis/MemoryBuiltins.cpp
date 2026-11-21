@@ -106,8 +106,7 @@ static const std::pair<LibFunc, AllocFnsTy> AllocationFnData[] = {
     {LibFunc_dunder_strdup,                                   {StrDupLike, 1, -1, -1, -1, MallocFamily::Malloc}},
     {LibFunc_strndup,                                         {StrDupLike, 2,  1, -1, -1, MallocFamily::Malloc}},
     {LibFunc_dunder_strndup,                                  {StrDupLike, 2,  1, -1, -1, MallocFamily::Malloc}},
-    {LibFunc_heap_allocate,                                   {MallocLike, 4,  3, -1, -1, MallocFamily::Malloc}},
-  };
+};
 // clang-format on
 
 static const Function *getCalledFunction(const Value *V) {
@@ -438,8 +437,9 @@ Value *llvm::getFreedOperand(const CallBase *CB, const TargetLibraryInfo *TLI) {
     LibFunc TLIFn = TLI ? TLI->getLibFunc(*Callee) : NotLibFunc;
     if (TLIFn != NotLibFunc && TLI->has(TLIFn) &&
         isLibFreeFunction(Callee, TLIFn)) {
-      if (TLIFn == LibFunc_heap_free)
-        return CB->getArgOperand(1);
+      if (Value *Ptr =
+              CB->getArgOperandWithAttribute(Attribute::AllocatedPointer))
+        return Ptr;
       // All currently supported free functions free the first argument.
       return CB->getArgOperand(0);
     }

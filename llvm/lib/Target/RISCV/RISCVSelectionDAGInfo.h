@@ -38,6 +38,7 @@ public:
                                   SDValue Chain, SDValue Dst, SDValue Src,
                                   SDValue Size, Align Alignment,
                                   bool isVolatile, bool AlwaysInline,
+                                  bool &IsTailCall,
                                   MachinePointerInfo DstPtrInfo) const override;
 
 private:
@@ -72,7 +73,7 @@ public:
   SDValue EmitTargetCodeForMemcpy(SelectionDAG &DAG, const SDLoc &dl,
                                   SDValue Chain, SDValue Op1, SDValue Op2,
                                   SDValue Op3, Align DstAlign, Align SrcAlign, bool isVolatile,
-                                  bool AlwaysInline,
+                                  bool AlwaysInline, bool &IsTailCall,
                                   PreserveCheriTags PreserveTags,
                                   MachinePointerInfo DstPtrInfo,
                                   MachinePointerInfo SrcPtrInfo) const override;
@@ -80,7 +81,7 @@ public:
   SDValue EmitTargetCodeForMemmove(
       SelectionDAG &DAG, const SDLoc &dl, SDValue Chain, SDValue Op1,
       SDValue Op2, SDValue Op3, Align DstAlign, Align SrcAlign, bool isVolatile,
-      PreserveCheriTags PreserveTags, MachinePointerInfo DstPtrInfo,
+      bool &IsTailCall, PreserveCheriTags PreserveTags, MachinePointerInfo DstPtrInfo,
       MachinePointerInfo SrcPtrInfo) const override;
 };
 

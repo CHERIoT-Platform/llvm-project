@@ -120,8 +120,10 @@ SDValue EmitTargetCodeForMemOp(SelectionDAG &DAG, const SDLoc &dl,
 SDValue MipsSelectionDAGInfo::EmitTargetCodeForMemcpy(
     SelectionDAG &DAG, const SDLoc &dl, SDValue Chain, SDValue Dst, SDValue Src,
     SDValue Size, Align DstAlign, Align SrcAlign, bool isVolatile, bool AlwaysInline,
+    bool &IsTailCall,
     PreserveCheriTags PreserveTags, MachinePointerInfo DstPtrInfo,
     MachinePointerInfo SrcPtrInfo) const {
+  IsTailCall = false;
   return EmitTargetCodeForMemOp(DAG, dl, Chain, Dst, Src, Size, std::min(DstAlign, SrcAlign),
                                 isVolatile, AlwaysInline, PreserveTags,
                                 DstPtrInfo, SrcPtrInfo, true);
@@ -129,9 +131,10 @@ SDValue MipsSelectionDAGInfo::EmitTargetCodeForMemcpy(
 
 SDValue MipsSelectionDAGInfo::EmitTargetCodeForMemmove(
     SelectionDAG &DAG, const SDLoc &dl, SDValue Chain, SDValue Dst, SDValue Src,
-    SDValue Size, Align DstAlign, Align SrcAlign, bool isVolatile,
+    SDValue Size, Align DstAlign, Align SrcAlign, bool isVolatile, bool &IsTailCall,
     PreserveCheriTags PreserveTags, MachinePointerInfo DstPtrInfo,
     MachinePointerInfo SrcPtrInfo) const {
+  IsTailCall = false;
   return EmitTargetCodeForMemOp(DAG, dl, Chain, Dst, Src, Size, std::min(DstAlign, SrcAlign),
                                 isVolatile, false, PreserveTags, DstPtrInfo,
                                 SrcPtrInfo, false);
@@ -140,7 +143,9 @@ SDValue MipsSelectionDAGInfo::EmitTargetCodeForMemmove(
 SDValue MipsSelectionDAGInfo::EmitTargetCodeForMemset(
     SelectionDAG &DAG, const SDLoc &dl, SDValue Chain, SDValue Dst, SDValue Src,
     SDValue Size, Align Alignment, bool isVolatile, bool AlwaysInline,
+    bool &IsTailCall,
     MachinePointerInfo DstPtrInfo) const {
+  IsTailCall = false;
   // If we're setting via an AS0 pointer, do the normal thing.
   unsigned DstAS = DstPtrInfo.getAddrSpace();
   if (DstAS == 0)

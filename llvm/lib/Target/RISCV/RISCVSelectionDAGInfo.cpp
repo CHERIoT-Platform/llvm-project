@@ -88,8 +88,10 @@ SDValue EmitTargetCodeForMemOp(SelectionDAG &DAG, const SDLoc &dl,
 SDValue RISCVSelectionDAGInfo::EmitTargetCodeForMemcpy(
     SelectionDAG &DAG, const SDLoc &dl, SDValue Chain, SDValue Dst, SDValue Src,
     SDValue Size, Align DstAlign, Align SrcAlign, bool isVolatile, bool AlwaysInline,
+    bool &IsTailCall,
     PreserveCheriTags PreserveTags, MachinePointerInfo DstPtrInfo,
     MachinePointerInfo SrcPtrInfo) const {
+  IsTailCall = false;
   return EmitTargetCodeForMemOp(DAG, dl, Chain, Dst, Src, Size, std::min(SrcAlign, DstAlign),
                                 isVolatile, AlwaysInline, PreserveTags,
                                 DstPtrInfo, SrcPtrInfo, true);
@@ -97,9 +99,10 @@ SDValue RISCVSelectionDAGInfo::EmitTargetCodeForMemcpy(
 
 SDValue RISCVSelectionDAGInfo::EmitTargetCodeForMemmove(
     SelectionDAG &DAG, const SDLoc &dl, SDValue Chain, SDValue Dst, SDValue Src,
-    SDValue Size, Align DstAlign, Align SrcAlign, bool isVolatile,
+    SDValue Size, Align DstAlign, Align SrcAlign, bool isVolatile, bool &IsTailCall,
     PreserveCheriTags PreserveTags, MachinePointerInfo DstPtrInfo,
     MachinePointerInfo SrcPtrInfo) const {
+  IsTailCall = false;
   return EmitTargetCodeForMemOp(DAG, dl, Chain, Dst, Src, Size, std::min(SrcAlign, DstAlign),
                                 isVolatile, false, PreserveTags, DstPtrInfo,
                                 SrcPtrInfo, false);
@@ -295,7 +298,8 @@ SDValue RISCVSelectionDAGInfo::EmitTargetCodeForMemsetCHERI(
 SDValue RISCVSelectionDAGInfo::EmitTargetCodeForMemset(
     SelectionDAG &DAG, const SDLoc &dl, SDValue Chain, SDValue Dst, SDValue Src,
     SDValue Size, Align Alignment, bool isVolatile, bool AlwaysInline,
-    MachinePointerInfo DstPtrInfo) const {
+    bool &IsTailCall, MachinePointerInfo DstPtrInfo) const {
+  IsTailCall = false;
   const auto &Subtarget = DAG.getSubtarget<RISCVSubtarget>();
 
   if (Subtarget.hasVendorXCheri() || Subtarget.hasVendorXCheriot())

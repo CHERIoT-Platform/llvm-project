@@ -141,6 +141,7 @@ tools = [
 tools += ['llvm-readobj', 'llvm-objdump', 'llvm-dwarfdump']
 
 if config.clang_enable_cir:
+    tools.append("cir-offload-merge")
     tools.append("cir-opt")
 
 if config.clang_examples:

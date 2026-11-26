@@ -2693,10 +2693,11 @@ ConstantEmitter::tryEmitPrivate(const APValue &Value, QualType DestType,
     // and not i64 here.
     // Use ConvertType() here and not ConvertTypeForMem since that turns
     // _Bool into i8/i32 instead of i1
-    llvm::Type *TargetTy = CGM.getTypes().ConvertType(DestType);
+    QualType ValueType = DestType.getNonReferenceType();
+    llvm::Type *TargetTy = CGM.getTypes().ConvertType(ValueType);
     auto AsInt = llvm::ConstantInt::get(CGM.getLLVMContext(), Value.getInt());
 
-    if (DestType->isIntCapType()) {
+    if (ValueType->isIntCapType()) {
       if (Value.mustBeNullDerivedCap()) {
         // Emit a GEP on NULL instead of inttoptr to ensure the result is always
         // untagged.
@@ -2707,7 +2708,7 @@ ConstantEmitter::tryEmitPrivate(const APValue &Value, QualType DestType,
         return llvm::ConstantExpr::getIntToPtr(AsInt, TargetTy);
       }
     }
-    assert(!DestType->isCHERICapabilityType(CGM.getContext()));
+    assert(!ValueType->isCHERICapabilityType(CGM.getContext()));
 #if !defined(NDEBUG) || defined(LLVM_ENABLE_DUMP)
     if (LLVM_UNLIKELY(AsInt->getType() != TargetTy)) {
       llvm::errs() << __func__ << ": AsInt->getType(): ";

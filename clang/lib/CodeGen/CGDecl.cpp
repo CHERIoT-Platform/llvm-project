@@ -924,6 +924,12 @@ void CodeGenFunction::EmitScalarInit(const Expr *init, const ValueDecl *D,
   EmitStoreOfScalar(value, lvalue, /* isInitialization */ true);
 }
 
+static bool canEmitAsSingleStore(llvm::Constant *Init) {
+  return isa<llvm::ConstantInt>(Init) || isa<llvm::ConstantFP>(Init) ||
+         isa<llvm::ConstantVector>(Init) || isa<llvm::BlockAddress>(Init) ||
+         isa<llvm::ConstantExpr>(Init) || isa<llvm::GlobalValue>(Init);
+}
+
 /// Decide whether we can emit the non-zero parts of the specified initializer
 /// with equal or fewer than NumStores scalar stores.
 static bool canEmitInitWithFewStoresAfterBZero(llvm::Constant *Init,
@@ -933,16 +939,17 @@ static bool canEmitInitWithFewStoresAfterBZero(llvm::Constant *Init,
       isa<llvm::ConstantPointerNull>(Init) ||
       isa<llvm::UndefValue>(Init))
     return true;
-  if (isa<llvm::ConstantInt>(Init) || isa<llvm::ConstantFP>(Init) ||
-      isa<llvm::ConstantVector>(Init) || isa<llvm::BlockAddress>(Init))
-    return Init->isNullValue() || NumStores--;
-  if (auto C = dyn_cast<llvm::ConstantExpr>(Init)) {
-    // To match the pcrel ABI, don't emit bzero for legacy ABI where all
-    // functions are addrspacecast
-    if (C->isCast() && C->getOpcode() == llvm::Instruction::AddrSpaceCast && isa<llvm::Function>(C->getOperand(0)))
+  // To match the pcrel ABI, don't emit bzero for legacy ABI where all
+  // functions are addrspacecast
+  if (auto *C = dyn_cast<llvm::ConstantExpr>(Init))
+    if (C->getOpcode() == llvm::Instruction::AddrSpaceCast &&
+        isa<llvm::Function>(C->getOperand(0)))
       return false;
+  if (auto *F = dyn_cast<llvm::Function>(Init))
+    if (F->getDataLayout().isFatPointer(F->getAddressSpace()))
+      return false;
+  if (canEmitAsSingleStore(Init))
     return Init->isNullValue() || NumStores--;
-  }
 
   // See if we can emit each element.
   if (isa<llvm::ConstantArray>(Init) || isa<llvm::ConstantStruct>(Init)) {
@@ -976,9 +983,7 @@ void CodeGenFunction::emitStoresForInitAfterBZero(llvm::Constant *Init,
   assert(!Init->isNullValue() && !isa<llvm::UndefValue>(Init) &&
          "called emitStoresForInitAfterBZero for zero or undef value.");
 
-  if (isa<llvm::ConstantInt>(Init) || isa<llvm::ConstantFP>(Init) ||
-      isa<llvm::ConstantVector>(Init) || isa<llvm::BlockAddress>(Init) ||
-      isa<llvm::ConstantExpr>(Init)) {
+  if (canEmitAsSingleStore(Init)) {
     auto *I = Builder.CreateStore(Init, Loc, isVolatile);
     addInstToCurrentSourceAtom(I, nullptr);
     if (IsAutoInit)

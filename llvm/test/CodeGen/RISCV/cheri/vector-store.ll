@@ -8,8 +8,8 @@ define <4 x i32> @vec_load(ptr addrspace(200) %src) addrspace(200) nounwind {
 ; HYBRID:       # %bb.0:
 ; HYBRID-NEXT:    ld a2, 0(a1)
 ; HYBRID-NEXT:    ld a1, 8(a1)
-; HYBRID-NEXT:    sd a2, 0(a0)
 ; HYBRID-NEXT:    sd a1, 8(a0)
+; HYBRID-NEXT:    sd a2, 0(a0)
 ; HYBRID-NEXT:    ret
 ;
 ; PURECAP-LABEL: vec_load:

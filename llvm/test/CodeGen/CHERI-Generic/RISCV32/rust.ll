@@ -11,13 +11,13 @@ define void @a() nounwind {
 ; CHECK-NEXT:    cincoffset sp, sp, -48
 ; CHECK-NEXT:    csc ra, 40(sp) # 8-byte Folded Spill
 ; CHECK-NEXT:    cmove a1, zero
-; CHECK-NEXT:    li a0, 6
 ; CHECK-NEXT:    csw zero, 12(sp)
-; CHECK-NEXT:    csw a0, 0(sp)
+; CHECK-NEXT:    csw zero, 8(sp)
+; CHECK-NEXT:    li a3, 6
 ; CHECK-NEXT:    cincoffset a0, sp, 16
 ; CHECK-NEXT:    cincoffset a2, sp, 0
-; CHECK-NEXT:    csw zero, 8(sp)
 ; CHECK-NEXT:    csw zero, 4(sp)
+; CHECK-NEXT:    csw a3, 0(sp)
 ; CHECK-NEXT:    ccall _ZN13libcore_cheri5slice29_$LT$impl$u20$$u5b$T$u5d$$GT$4iter17h36a7eda044ca512cE
 ; CHECK-NEXT:    clc ra, 40(sp) # 8-byte Folded Reload
 ; CHECK-NEXT:    cincoffset sp, sp, 48

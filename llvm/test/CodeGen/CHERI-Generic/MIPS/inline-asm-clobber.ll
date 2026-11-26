@@ -88,8 +88,8 @@ define i32 @test_clobber_c3(i32 signext %intval, ptr addrspace(200) %ptrval, ptr
 ; MIR: bb.0.entry:
 ; MIR-NEXT:   liveins: $r4_64, $c3, $c4
 ; MIR-NEXT: {{  $}}
-; MIR-NEXT:   $c11 = CIncOffsetImm $c11, -16
-; MIR-NEXT:   CFI_INSTRUCTION def_cfa_offset 16
+; MIR-NEXT:   $c11 = frame-setup CIncOffsetImm $c11, -16
+; MIR-NEXT:   frame-setup CFI_INSTRUCTION def_cfa_offset 16
 ; MIR-NEXT:   STORECAP $c3, $r0_64, 0, $c11 :: (store (s128) into %stack.0)
 ; MIR-NEXT:   $r3 = OR $r4, $r0, implicit killed $r4_64
 ; MIR-NEXT:   INLINEASM &"syscall\0A", sideeffect attdialect, clobber, implicit-def dead early-clobber $r4, clobber, implicit-def dead early-clobber $c3, clobber, implicit-def dead early-clobber $r1
@@ -138,8 +138,8 @@ define i32 @test_clobber_c4(i32 signext %intval, ptr addrspace(200) %ptrval, ptr
 ; MIR: bb.0.entry:
 ; MIR-NEXT:   liveins: $r4_64, $c3, $c4
 ; MIR-NEXT: {{  $}}
-; MIR-NEXT:   $c11 = CIncOffsetImm $c11, -16
-; MIR-NEXT:   CFI_INSTRUCTION def_cfa_offset 16
+; MIR-NEXT:   $c11 = frame-setup CIncOffsetImm $c11, -16
+; MIR-NEXT:   frame-setup CFI_INSTRUCTION def_cfa_offset 16
 ; MIR-NEXT:   STORECAP $c4, $r0_64, 0, $c11 :: (store (s128) into %stack.0)
 ; MIR-NEXT:   $r3 = OR $r4, $r0, implicit killed $r4_64
 ; MIR-NEXT:   INLINEASM &"syscall\0A", sideeffect attdialect, clobber, implicit-def dead early-clobber $r4, clobber, implicit-def dead early-clobber $c4, clobber, implicit-def dead early-clobber $r1
@@ -189,8 +189,8 @@ define i32 @test_clobber_c3_c4(i32 signext %intval, ptr addrspace(200) %ptrval, 
 ; MIR: bb.0.entry:
 ; MIR-NEXT:   liveins: $r4_64, $c3, $c4
 ; MIR-NEXT: {{  $}}
-; MIR-NEXT:   $c11 = CIncOffsetImm $c11, -32
-; MIR-NEXT:   CFI_INSTRUCTION def_cfa_offset 32
+; MIR-NEXT:   $c11 = frame-setup CIncOffsetImm $c11, -32
+; MIR-NEXT:   frame-setup CFI_INSTRUCTION def_cfa_offset 32
 ; MIR-NEXT:   STORECAP $c4, $r0_64, 0, $c11 :: (store (s128) into %stack.1)
 ; MIR-NEXT:   STORECAP $c3, $r0_64, 16, $c11 :: (store (s128) into %stack.0)
 ; MIR-NEXT:   $r3 = OR $r4, $r0, implicit killed $r4_64

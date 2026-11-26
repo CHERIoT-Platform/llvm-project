@@ -224,10 +224,10 @@ define dso_local void @ddc_fsd(double* %a, double %b, double %c) nounwind {
 ; CHECK-L64PC128D-LABEL: ddc_fsd:
 ; CHECK-L64PC128D:       # %bb.0:
 ; CHECK-L64PC128D-NEXT:    fadd.d fa5, fa0, fa1
-; CHECK-L64PC128D-NEXT:    addi a1, a0, 64
-; CHECK-L64PC128D-NEXT:    fmv.x.d a2, fa5
-; CHECK-L64PC128D-NEXT:    sd.ddc a2, (a0)
-; CHECK-L64PC128D-NEXT:    sd.ddc a2, (a1)
+; CHECK-L64PC128D-NEXT:    fmv.x.d a1, fa5
+; CHECK-L64PC128D-NEXT:    addi a2, a0, 64
+; CHECK-L64PC128D-NEXT:    sd.ddc a1, (a0)
+; CHECK-L64PC128D-NEXT:    sd.ddc a1, (a2)
 ; CHECK-L64PC128D-NEXT:    cret
   %1 = fadd double %b, %c
   store double %1, double* %a
@@ -428,10 +428,10 @@ define dso_local void @cap_fsd(double addrspace(200)* %a, double %b, double %c) 
 ; CHECK-LP64D-LABEL: cap_fsd:
 ; CHECK-LP64D:       # %bb.0:
 ; CHECK-LP64D-NEXT:    fadd.d fa5, fa0, fa1
-; CHECK-LP64D-NEXT:    cincoffset a1, a0, 64
-; CHECK-LP64D-NEXT:    fmv.x.d a2, fa5
-; CHECK-LP64D-NEXT:    sd.cap a2, (a0)
-; CHECK-LP64D-NEXT:    sd.cap a2, (a1)
+; CHECK-LP64D-NEXT:    fmv.x.d a1, fa5
+; CHECK-LP64D-NEXT:    cincoffset a2, a0, 64
+; CHECK-LP64D-NEXT:    sd.cap a1, (a0)
+; CHECK-LP64D-NEXT:    sd.cap a1, (a2)
 ; CHECK-LP64D-NEXT:    ret
 ;
 ; CHECK-L64PC128-LABEL: cap_fsd:

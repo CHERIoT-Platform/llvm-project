@@ -919,15 +919,12 @@ static void initializeLibCalls(TargetLibraryInfoImpl &TLI, const Triple &T,
   if (T.isOSAIX())
     TLI.setUnavailable(LibFunc_memrchr);
 
-  TLI.addVectorizableFunctionsFromVecLib(VecLib, T);
-
-  if (T.getOS() == Triple::CheriotRTOS) {
-    TLI.setAvailable(LibFunc_heap_allocate);
-    TLI.setAvailable(LibFunc_heap_free);
-  } else {
-    TLI.setUnavailable(LibFunc_heap_allocate);
-    TLI.setUnavailable(LibFunc_heap_free);
+  if (T.getOS() != Triple::CheriotRTOS) {
+    TLI.setUnavailable(LibFunc_cheriot_heap_allocate);
+    TLI.setUnavailable(LibFunc_cheriot_heap_free);
   }
+
+  TLI.addVectorizableFunctionsFromVecLib(VecLib, T);
 }
 
 /// Initialize the set of available library functions based on the specified

@@ -57,8 +57,8 @@
 # AVAIL: TLI knows 532 symbols, 295 available
 # AVAIL-COUNT-295: {{^}} available
 # AVAIL-NOT:       {{^}} available
-# UNAVAIL-COUNT-235: not available
-# UNAVAIL:       not available: '_Z13heap_allocateP7TimeoutU19__sealed_capabilityP24AllocatorCapabilityStatejj' aka heap_allocate(Timeout*, AllocatorCapabilityState* __sealed_capability, unsigned int, unsigned int)
+# UNAVAIL-COUNT-237: not available
+# UNAVAIL-NOT:       not available
 
 ## This is a large file so it's worth telling lit to stop here.
 # END.

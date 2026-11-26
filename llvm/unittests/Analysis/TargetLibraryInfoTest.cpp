@@ -203,6 +203,12 @@ TEST_F(TargetLibraryInfoTest, ValidProto) {
       "declare double @ceil(double)\n"
       "declare float @ceilf(float)\n"
       "declare x86_fp80 @ceill(x86_fp80)\n"
+      "declare ptr "
+      "@_Z13heap_allocateP7TimeoutU19__sealed_"
+      "capabilityP24AllocatorCapabilityStatejj(ptr, ptr, i64, i32)\n"
+      "declare i32 "
+      "@_Z9heap_freeU19__sealed_capabilityP24AllocatorCapabilityStatePv(ptr, "
+      "ptr)\n"
       "declare i32 @chown(ptr, i32, i32)\n"
       "declare void @clearerr(ptr)\n"
       "declare double @copysign(double, double)\n"
@@ -732,14 +738,7 @@ TEST_F(TargetLibraryInfoTest, ValidProto) {
       "declare ptr @vec_calloc(i64, i64)\n"
       "declare ptr @vec_malloc(i64)\n"
       "declare ptr @vec_realloc(ptr, i64)\n"
-      "declare void @vec_free(ptr)\n"
-
-      "declare ptr "
-      "@_Z13heap_allocateP7TimeoutU19__sealed_"
-      "capabilityP24AllocatorCapabilityStatejj(ptr, ptr, i64, i32)\n"
-      "declare i32 "
-      "@_Z9heap_freeU19__sealed_capabilityP24AllocatorCapabilityStatePv(ptr, "
-      "ptr)\n");
+      "declare void @vec_free(ptr)\n");
 
   for (unsigned FI = LibFunc::Begin_LibFunc; FI != LibFunc::End_LibFunc; ++FI) {
     LibFunc LF = (LibFunc)FI;

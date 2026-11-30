@@ -2347,7 +2347,7 @@ SDValue WebAssemblyTargetLowering::LowerIntrinsic(SDValue Op,
   case Intrinsic::swift_async_context_addr: {
     auto *FuncInfo = MF.getInfo<WebAssemblyFunctionInfo>();
     MachineFrameInfo &MFI = MF.getFrameInfo();
-    EVT PtrVT = getPointerTy(MF.getDataLayout());
+    EVT PtrVT = getPointerTy(MF.getDataLayout(), 0);
 
     // The swiftasync argument is local 0.
     bool InLocal0 = MF.getFunction().getAttributes().hasAttrSomewhere(

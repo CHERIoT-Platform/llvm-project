@@ -22,6 +22,7 @@
 #include "CGOpenCLRuntime.h"
 #include "CGOpenMPRuntime.h"
 #include "CGOpenMPRuntimeGPU.h"
+#include "CodeGenCLOptions.h"
 #include "CodeGenFunction.h"
 #include "CodeGenPGO.h"
 #include "ConstantEmitter.h"
@@ -74,7 +75,6 @@
 #include "llvm/Support/ARMBuildAttributes.h"
 #include "llvm/Support/CRC.h"
 #include "llvm/Support/CodeGen.h"
-#include "llvm/Support/CommandLine.h"
 #include "llvm/Support/ConvertUTF.h"
 #include "llvm/Support/ErrorHandling.h"
 #include "llvm/Support/FileSystem.h"
@@ -88,7 +88,6 @@
 #include "llvm/TargetParser/RISCVISAInfo.h"
 #include "llvm/TargetParser/Triple.h"
 #include "llvm/TargetParser/X86TargetParser.h"
-#include "llvm/Transforms/Instrumentation/KCFI.h"
 #include "llvm/Transforms/Utils/BuildLibCalls.h"
 #include "llvm/Transforms/Utils/KCFIHash.h"
 #include "llvm/Transforms/Utils/ModuleUtils.h"
@@ -97,15 +96,6 @@
 
 using namespace clang;
 using namespace CodeGen;
-
-static llvm::cl::opt<bool> LimitedCoverage(
-    "limited-coverage-experimental", llvm::cl::Hidden,
-    llvm::cl::desc("Emit limited coverage mapping information (experimental)"));
-
-static llvm::cl::opt<bool> CollectPointerCastStats(
-    "collect-pointer-cast-stats", llvm::cl::ZeroOrMore, llvm::cl::Hidden,
-    llvm::cl::desc("Collect statistics on numbers of int <-> pointer casts"),
-    llvm::cl::init(false));
 
 static const char AnnotationSection[] = "llvm.metadata";
 static constexpr auto ErrnoTBAAMDName = "llvm.errno.tbaa";
@@ -617,7 +607,8 @@ CodeGenModule::CodeGenModule(ASTContext &C,
                              const CodeGenOptions &CGO, llvm::Module &M,
                              DiagnosticsEngine &diags,
                              CoverageSourceInfo *CoverageInfo)
-    : Context(C), LangOpts(C.getLangOpts()), FS(FS), HeaderSearchOpts(HSO),
+    : CLOpts(getCodeGenCLOptions(M.getContext())), Context(C),
+      LangOpts(C.getLangOpts()), FS(FS), HeaderSearchOpts(HSO),
       PreprocessorOpts(PPO), CodeGenOpts(CGO), TheModule(M), Diags(diags),
       Target(C.getTargetInfo()), ABI(createCXXABI(*this)),
       VMContext(M.getContext()), VTables(*this), StackHandler(diags),
@@ -736,7 +727,7 @@ CodeGenModule::CodeGenModule(ASTContext &C,
   if (CodeGenOpts.CoverageMapping)
     CoverageMapping.reset(new CoverageMappingModuleGen(*this, *CoverageInfo));
 
-  if (CollectPointerCastStats)
+  if (CLOpts.collect_pointer_cast_stats)
     PointerCastStats.reset(new PointerCastLocations);
 
   // Generate the module name hash here if needed.
@@ -1473,7 +1464,7 @@ void CodeGenModule::Release() {
   if (SanStats)
     SanStats->finish();
 
-  if (CollectPointerCastStats) {
+  if (CLOpts.collect_pointer_cast_stats) {
     auto BypassSandbox = llvm::sys::sandbox::scopedDisable();
     auto StatsOS = llvm::cheri::StatsOutputFile::open(
         getCodeGenOpts().CHERIStatsFile,
@@ -7404,10 +7395,7 @@ void CodeGenModule::EmitGlobalFunctionDefinition(GlobalDecl GD,
 
   if (DeviceKernelAttr::isOpenCLSpelling(D->getAttr<DeviceKernelAttr>())) {
     if (GD.getKernelReferenceKind() == KernelReferenceKind::Stub &&
-        !D->hasAttr<NoInlineAttr>() &&
-        !Fn->hasFnAttribute(llvm::Attribute::NoInline) &&
-        !D->hasAttr<OptimizeNoneAttr>() &&
-        !Fn->hasFnAttribute(llvm::Attribute::OptimizeNone) &&
+        !D->hasAttr<NoInlineAttr>() && !D->hasAttr<OptimizeNoneAttr>() &&
         !ShouldAddOptNone) {
       Fn->addFnAttr(llvm::Attribute::AlwaysInline);
     }
@@ -8666,9 +8654,10 @@ void CodeGenModule::AddDeferredUnusedCoverageMapping(Decl *D) {
     if (!cast<FunctionDecl>(D)->doesThisDeclarationHaveABody())
       break;
     SourceManager &SM = getContext().getSourceManager();
-    if (LimitedCoverage && SM.getMainFileID() != SM.getFileID(D->getBeginLoc()))
+    if (CLOpts.limited_coverage_experimental &&
+        SM.getMainFileID() != SM.getFileID(D->getBeginLoc()))
       break;
-    if (!llvm::coverage::SystemHeadersCoverage &&
+    if (!CLOpts.system_headers_coverage &&
         SM.isInSystemHeader(D->getBeginLoc()))
       break;
     DeferredEmptyCoverageMappingDecls.try_emplace(D, true);

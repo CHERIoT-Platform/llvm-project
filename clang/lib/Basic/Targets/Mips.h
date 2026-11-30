@@ -413,6 +413,7 @@ public:
     bool OddSpregGiven = false;
     bool StrictAlign = false;
     bool FpGiven = false;
+    bool IsR5900 = false;
     bool CapSizeFeatureFound = false;
 
     for (const auto &Feature : Features) {
@@ -473,6 +474,8 @@ public:
         IsNoABICalls = true;
       else if (Feature == "+use-indirect-jump-hazard")
         UseIndirectJumpHazard = true;
+      else if (Feature == "+r5900")
+        IsR5900 = true;
       else if (Feature == "+nooddspreg") {
         NoOddSpreg = true;
         OddSpregGiven = false;
@@ -493,16 +496,24 @@ public:
       Features.push_back("+fp64");
     }
 
-    if (IsCHERI) {
-      // If we have an implicit size, assume cheri128
-      if (!CapSizeFeatureFound) {
-        Features.push_back("+cheri128");
-        CapSize = 128;
-      }
-      assert(CapSize > 0);
-      SuitableAlign = std::max(SuitableAlign, (unsigned short)CapSize);
-      DefaultAlignForAttributeAligned =
-          std::max(DefaultAlignForAttributeAligned, (unsigned short)CapSize);
+    // Before MIPS32, single-precision arithmetic can't use the odd FPRs when
+    // the FPRs are 32 bits wide. The R5900 has 32 single-precision FPRs. Like
+    // GCC, -modd-spreg still allows them. Pass nooddspreg on so that the
+    // backend agrees.
+    if (ABI == "o32" && ISALevel < 32 && FPMode != FP64 && !IsR5900 &&
+        !OddSpregGiven && !NoOddSpreg) {
+      NoOddSpreg = true;
+      Features.push_back("+nooddspreg");
+    }
+
+    // Before MIPS32, single-precision arithmetic can't use the odd FPRs when
+    // the FPRs are 32 bits wide. The R5900 has 32 single-precision FPRs. Like
+    // GCC, -modd-spreg still allows them. Pass nooddspreg on so that the
+    // backend agrees.
+    if (ABI == "o32" && ISALevel < 32 && FPMode != FP64 && !IsR5900 &&
+        !OddSpregGiven && !NoOddSpreg) {
+      NoOddSpreg = true;
+      Features.push_back("+nooddspreg");
     }
 
     if (IsCHERI) {

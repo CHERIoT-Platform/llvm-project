@@ -20,62 +20,6 @@
 
 using namespace llvm;
 
-void MipsELFMCAsmInfo::anchor() {}
-
-MipsELFMCAsmInfo::MipsELFMCAsmInfo(const Triple &TheTriple,
-                                   const MCTargetOptions &Options)
-    : MCAsmInfoELF(Options) {
-  IsLittleEndian = TheTriple.isLittleEndian();
-
-  MipsABIInfo ABI =
-      MipsABIInfo::computeTargetABI(TheTriple, Options.getABIName());
-
-  if (TheTriple.isMIPS64() && !ABI.IsN32())
-    CodePointerSize = CalleeSaveStackSlotSize = 8;
-
-  if (ABI.IsO32())
-    InternalSymbolPrefix = "$";
-  else if (ABI.IsN32() || ABI.IsN64())
-    InternalSymbolPrefix = ".L";
-
-  IsCheriPurecapABI = ABI.IsCheriPureCap();
-
-  AlignmentIsInBytes          = false;
-  Data16bitsDirective         = "\t.2byte\t";
-  Data32bitsDirective         = "\t.4byte\t";
-  Data64bitsDirective         = "\t.8byte\t";
-  CommentString               = "#";
-  ZeroDirective               = "\t.space\t";
-  UseAssignmentForEHBegin = true;
-  SupportsDebugInformation = true;
-  DwarfRegNumForCFI = true;
-}
-
-void MipsCOFFMCAsmInfo::anchor() {}
-
-MipsCOFFMCAsmInfo::MipsCOFFMCAsmInfo(const MCTargetOptions &Options)
-    : MCAsmInfoGNUCOFF(Options) {
-  HasSingleParameterDotFile = true;
-  WinEHEncodingType = WinEH::EncodingType::Itanium;
-
-  InternalSymbolPrefix = ".L";
-  AllowAtInName = true;
-}
-
-const MCSpecifierExpr *Mips::createGpOff(const MCExpr *Expr, Mips::Specifier S,
-                                         MCContext &Ctx) {
-  Expr = MCSpecifierExpr::create(Expr, Mips::S_GPREL, Ctx);
-  Expr = MCSpecifierExpr::create(Expr, Mips::S_NEG, Ctx);
-  return MCSpecifierExpr::create(Expr, S, Ctx);
-}
-
-const MCSpecifierExpr *Mips::createCaptableOff(const MCExpr *Expr, Mips::Specifier S,
-                                         MCContext &Ctx) {
-  Expr = MCSpecifierExpr::create(Expr, Mips::S_CAPTABLEREL, Ctx);
-  Expr = MCSpecifierExpr::create(Expr, Mips::S_NEG, Ctx);
-  return MCSpecifierExpr::create(Expr, S, Ctx);
-}
-
 static void printImpl(const MCAsmInfo &MAI, raw_ostream &OS,
                       const MCSpecifierExpr &Expr) {
   int64_t AbsVal;
@@ -217,30 +161,6 @@ static void printImpl(const MCAsmInfo &MAI, raw_ostream &OS,
   OS << ')';
 }
 
-static bool isOffImpl(const MCSpecifierExpr &E,
-                      Mips::Specifier Expected) {
-  if (E.getSpecifier() == Mips::S_HI || E.getSpecifier() == Mips::S_LO) {
-    if (const auto *S1 = dyn_cast<const MCSpecifierExpr>(E.getSubExpr())) {
-      if (const auto *S2 = dyn_cast<const MCSpecifierExpr>(S1->getSubExpr())) {
-        if (S1->getSpecifier() == Mips::S_NEG &&
-            S2->getSpecifier() == Expected) {
-          // S = E.getSpecifier();
-          return true;
-        }
-      }
-    }
-  }
-  return false;
-}
-
-bool Mips::isGpOff(const MCSpecifierExpr &E) {
-  return isOffImpl(E, Mips::S_GPREL);
-}
-
-bool Mips::isCaptableOff(const MCSpecifierExpr &E) {
-  return isOffImpl(E, Mips::S_CAPTABLEREL);
-}
-
 static bool evaluate(const MCSpecifierExpr &Expr, MCValue &Res,
                      const MCAssembler *Asm) {
   // Look for the %hi(%neg(%gp_rel(X))) and %lo(%neg(%gp_rel(X)))
@@ -263,28 +183,92 @@ static bool evaluate(const MCSpecifierExpr &Expr, MCValue &Res,
   return !Res.getSubSym();
 }
 
-void MipsELFMCAsmInfo::printSpecifierExpr(raw_ostream &OS,
-                                          const MCSpecifierExpr &Expr) const {
-  printImpl(*this, OS, Expr);
-}
+void MipsELFMCAsmInfo::anchor() {}
 
-bool MipsELFMCAsmInfo::evaluateAsRelocatableImpl(const MCSpecifierExpr &Expr,
-                                                 MCValue &Res,
-                                                 const MCAssembler *Asm) const {
-  return evaluate(Expr, Res, Asm);
-}
-
-bool MipsELFMCAsmInfo::usesCompInstByteOrder(const MCSubtargetInfo &STI) const {
+MipsELFMCAsmInfo::MipsELFMCAsmInfo(const Triple &TheTriple,
+                                   const MCTargetOptions &Options)
+    : MCAsmInfoELF(TheTriple, Options) {
+  IsLittleEndian = TheTriple.isLittleEndian();
   // microMIPS encoding uses compressed intruction byte-order
-  return STI.hasFeature(Mips::FeatureMicroMips);
+  CompInstByteOrderFeature = Mips::FeatureMicroMips;
+
+  MipsABIInfo ABI =
+      MipsABIInfo::computeTargetABI(TheTriple, Options.getABIName());
+
+  if (TheTriple.isMIPS64() && !ABI.IsN32())
+    CodePointerSize = CalleeSaveStackSlotSize = 8;
+
+  if (ABI.IsO32())
+    InternalSymbolPrefix = "$";
+  else if (ABI.IsN32() || ABI.IsN64())
+    InternalSymbolPrefix = ".L";
+
+  IsCheriPurecapABI = ABI.IsCheriPureCap();
+
+  AlignmentIsInBytes = false;
+  Data16bitsDirective = "\t.2byte\t";
+  Data32bitsDirective = "\t.4byte\t";
+  Data64bitsDirective = "\t.8byte\t";
+  CommentString = "#";
+  ZeroDirective = "\t.space\t";
+  UseAssignmentForEHBegin = true;
+  SupportsDebugInformation = true;
+  DwarfRegNumForCFI = true;
+
+  // .bss is supported without .section.
+  SectionDirectives.insert(".bss");
+
+  SpecifierExprPrintFn = printImpl;
+  SpecifierExprEvaluateFn = evaluate;
 }
 
-void MipsCOFFMCAsmInfo::printSpecifierExpr(raw_ostream &OS,
-                                           const MCSpecifierExpr &Expr) const {
-  printImpl(*this, OS, Expr);
+const MCSpecifierExpr *Mips::createCaptableOff(const MCExpr *Expr, Mips::Specifier S,
+                                         MCContext &Ctx) {
+  Expr = MCSpecifierExpr::create(Expr, Mips::S_CAPTABLEREL, Ctx);
+  Expr = MCSpecifierExpr::create(Expr, Mips::S_NEG, Ctx);
+  return MCSpecifierExpr::create(Expr, S, Ctx);
 }
 
-bool MipsCOFFMCAsmInfo::evaluateAsRelocatableImpl(
-    const MCSpecifierExpr &Expr, MCValue &Res, const MCAssembler *Asm) const {
-  return evaluate(Expr, Res, Asm);
+void MipsCOFFMCAsmInfo::anchor() {}
+
+MipsCOFFMCAsmInfo::MipsCOFFMCAsmInfo(const MCTargetOptions &Options)
+    : MCAsmInfoGNUCOFF(Options) {
+  HasSingleParameterDotFile = true;
+  WinEHEncodingType = WinEH::EncodingType::Itanium;
+
+  InternalSymbolPrefix = ".L";
+  AllowAtInName = true;
+
+  SpecifierExprPrintFn = printImpl;
+  SpecifierExprEvaluateFn = evaluate;
+}
+
+const MCSpecifierExpr *Mips::createGpOff(const MCExpr *Expr, Mips::Specifier S,
+                                         MCContext &Ctx) {
+  Expr = MCSpecifierExpr::create(Expr, Mips::S_GPREL, Ctx);
+  Expr = MCSpecifierExpr::create(Expr, Mips::S_NEG, Ctx);
+  return MCSpecifierExpr::create(Expr, S, Ctx);
+}
+
+static bool isOffImpl(const MCSpecifierExpr &E, Mips::Specifier Expected) {
+  if (E.getSpecifier() == Mips::S_HI || E.getSpecifier() == Mips::S_LO) {
+    if (const auto *S1 = dyn_cast<const MCSpecifierExpr>(E.getSubExpr())) {
+      if (const auto *S2 = dyn_cast<const MCSpecifierExpr>(S1->getSubExpr())) {
+        if (S1->getSpecifier() == Mips::S_NEG &&
+            S2->getSpecifier() == Expected) {
+          // S = E.getSpecifier();
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+bool Mips::isGpOff(const MCSpecifierExpr &E) {
+  return isOffImpl(E, Mips::S_GPREL);
+}
+
+bool Mips::isCaptableOff(const MCSpecifierExpr &E) {
+  return isOffImpl(E, Mips::S_CAPTABLEREL);
 }

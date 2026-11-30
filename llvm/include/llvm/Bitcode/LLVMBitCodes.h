@@ -837,6 +837,7 @@ enum AttributeKindCodes {
   ATTR_KIND_NOFREEOBJ = 110,
   ATTR_KIND_SANITIZE_CONCURRENCY = 111,
   ATTR_KIND_LIKELY_MODULE_LOCAL = 112,
+  ATTR_KIND_ALWAYS_UNIFORM = 113,
 
   // CHERI attribute kinds are numbered well above upstream's so that they don't
   // collide with kinds added upstream.

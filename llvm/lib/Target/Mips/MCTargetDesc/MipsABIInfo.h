@@ -17,7 +17,6 @@
 namespace llvm {
 
 template <typename T> class ArrayRef;
-class MCTargetOptions;
 class MCAsmInfo;
 class StringRef;
 

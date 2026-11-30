@@ -48,10 +48,9 @@ Cheri8("cheri8", cl::NotHidden,
 #define GET_REGINFO_TARGET_DESC
 #include "MipsGenRegisterInfo.inc"
 
-MipsRegisterInfo::MipsRegisterInfo(const MipsSubtarget &STI)
-    :
+MipsRegisterInfo::MipsRegisterInfo() :
   MipsGenRegisterInfo(STI.isABI_CheriPureCap() ?
-          Mips::C17 : Mips::RA, 0, 0, 0, STI.getHwMode()), ArePtrs64bit(STI.getABI().ArePtrs64bit()) {
+          Mips::C17 : Mips::RA, 0, 0, 0, STI.getHwMode()) {
   MIPS_MC::initLLVMToCVRegMapping(this);
 }
 

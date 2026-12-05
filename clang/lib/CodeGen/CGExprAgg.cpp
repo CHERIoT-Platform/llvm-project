@@ -1093,6 +1093,7 @@ void AggExprEmitter::VisitCastExpr(CastExpr *E) {
   case CK_CHERICapabilityToOffset:
   case CK_CHERICapabilityToAddress:
   case CK_MatrixCast:
+  case CK_CoopMatrixCast:
   case CK_HLSLVectorTruncation:
   case CK_HLSLMatrixTruncation:
   case CK_IntToOCLSampler:

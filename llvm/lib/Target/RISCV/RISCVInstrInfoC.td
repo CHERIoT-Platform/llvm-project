@@ -605,6 +605,7 @@ def AnyRegCOperand : AsmOperandClass {
   let Name = "AnyRegCOperand";
   let RenderMethod = "addRegOperands";
   let PredicateMethod = "isAnyRegC";
+  let DiagnosticString = "operand must be an RVC-compatible register";
 }
 
 def AnyRegC : Operand<XLenVT> {

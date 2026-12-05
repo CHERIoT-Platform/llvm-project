@@ -81,6 +81,7 @@ initializeRecordStreamer(const Module &M,
   assert(T && T->hasMCAsmParser());
 
   MCTargetOptions MCOptions;
+  MCOptions.LibraryOptions = &M.getContext().getLibraryOptions();
   std::unique_ptr<MCRegisterInfo> MRI(T->createMCRegInfo(TT, MCOptions));
   if (!MRI)
     return;

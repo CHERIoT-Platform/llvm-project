@@ -713,6 +713,12 @@ RValue MipsABIInfo::EmitVAArg(CodeGenFunction &CGF, Address VAListAddr,
   // MinABIStackAlignInBytes is the size of argument slots on the stack.
   CharUnits ArgSlotSize = CharUnits::fromQuantity(MinABIStackAlignInBytes);
 
+  // Vectors are passed like aggregates, so on big-endian targets a vector
+  // smaller than a slot is at the start of its slot rather than the end.
+  // Treat it as filling the slot so it is not right-adjusted.
+  if (Ty->isVectorType() && TyInfo.Width < ArgSlotSize)
+    TyInfo.Width = ArgSlotSize;
+
   bool IsIndirect = false;
   if (!getContext().getTargetInfo().areAllPointersCapabilities()) {
     if (Ty->isCHERICapabilityType(getContext()))

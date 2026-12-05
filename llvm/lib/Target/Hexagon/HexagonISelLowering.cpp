@@ -446,6 +446,7 @@ HexagonTargetLowering::LowerCall(TargetLowering::CallLoweringInfo &CLI,
   bool IsStructRet    = Outs.empty() ? false : Outs[0].Flags.isSRet();
   MachineFunction &MF = DAG.getMachineFunction();
   MachineFrameInfo &MFI = MF.getFrameInfo();
+  auto &HMFI = *MF.getInfo<HexagonMachineFunctionInfo>();
   auto PtrVT = getPointerTy(MF.getDataLayout(), MF.getDataLayout().getAllocaAddrSpace());
 
   if (GlobalAddressSDNode *GAN = dyn_cast<GlobalAddressSDNode>(Callee))
@@ -491,8 +492,7 @@ HexagonTargetLowering::LowerCall(TargetLowering::CallLoweringInfo &CLI,
   if (NumVTCMBytes) {
     VTCMStackPtr =
         DAG.getCopyFromReg(Chain, dl, HRI.getVTCMStackRegister(), PtrVT);
-    MF.getInfo<HexagonMachineFunctionInfo>()->reserveVTCMCallFrame(
-        NumVTCMBytes);
+    HMFI.reserveVTCMCallFrame(NumVTCMBytes);
   }
 
   bool NeedsArgAlign = false;
@@ -537,6 +537,7 @@ HexagonTargetLowering::LowerCall(TargetLowering::CallLoweringInfo &CLI,
         LargestAlignSeen = std::max(
             LargestAlignSeen, Align(VA.getLocVT().getStoreSizeInBits() / 8));
       if (Flags.isByVal()) {
+        HMFI.ensureOutgoingArgAlign(Flags.getNonZeroByValAlign());
         // The argument is a struct passed by value. According to LLVM, "Arg"
         // is a pointer.
         MemOpChains.push_back(CreateCopyOfByValArgument(Arg, MemAddr, Chain,
@@ -566,6 +567,7 @@ HexagonTargetLowering::LowerCall(TargetLowering::CallLoweringInfo &CLI,
     Align VecAlign = HRI.getSpillAlign(Hexagon::HvxVRRegClass);
     LargestAlignSeen = std::max(LargestAlignSeen, VecAlign);
     MFI.ensureMaxAlignment(LargestAlignSeen);
+    HMFI.ensureOutgoingArgAlign(LargestAlignSeen);
   }
   // Transform all store nodes into one single node because all store
   // nodes are independent of each other.

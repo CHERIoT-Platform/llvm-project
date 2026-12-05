@@ -22,8 +22,6 @@ namespace llvm {
 class Triple;
 
 class RISCVMCAsmInfo : public MCAsmInfoELF {
-  void anchor() override;
-
 public:
   explicit RISCVMCAsmInfo(const Triple &TargetTriple,
                           const MCTargetOptions &Options,

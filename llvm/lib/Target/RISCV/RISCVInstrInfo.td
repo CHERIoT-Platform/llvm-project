@@ -1363,6 +1363,7 @@ def AnyRegOperand : AsmOperandClass {
   let Name = "AnyRegOperand";
   let RenderMethod = "addRegOperands";
   let PredicateMethod = "isAnyReg";
+  let DiagnosticString = "operand must be a register";
 }
 
 def AnyReg : Operand<XLenVT> {

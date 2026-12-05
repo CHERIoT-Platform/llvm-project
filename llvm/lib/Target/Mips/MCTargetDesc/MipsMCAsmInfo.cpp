@@ -183,8 +183,6 @@ static bool evaluate(const MCSpecifierExpr &Expr, MCValue &Res,
   return !Res.getSubSym();
 }
 
-void MipsELFMCAsmInfo::anchor() {}
-
 MipsELFMCAsmInfo::MipsELFMCAsmInfo(const Triple &TheTriple,
                                    const MCTargetOptions &Options)
     : MCAsmInfoELF(TheTriple, Options) {
@@ -228,8 +226,6 @@ const MCSpecifierExpr *Mips::createCaptableOff(const MCExpr *Expr, Mips::Specifi
   Expr = MCSpecifierExpr::create(Expr, Mips::S_NEG, Ctx);
   return MCSpecifierExpr::create(Expr, S, Ctx);
 }
-
-void MipsCOFFMCAsmInfo::anchor() {}
 
 MipsCOFFMCAsmInfo::MipsCOFFMCAsmInfo(const MCTargetOptions &Options)
     : MCAsmInfoGNUCOFF(Options) {

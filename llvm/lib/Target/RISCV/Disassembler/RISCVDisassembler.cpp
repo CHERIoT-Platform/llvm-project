@@ -135,12 +135,6 @@ constexpr auto DecodeGPRRegisterClass =
 constexpr auto DecodeYGPRRegisterClass =
     DecodeSimpleRegisterClass<RISCV::X0_Y, 32, /*RVELimit=*/16>;
 
-static DecodeStatus DecodeCSPRegisterClass(MCInst &Inst,
-                                          const MCDisassembler *Decoder) {
-  Inst.addOperand(MCOperand::createReg(RISCV::X2_Y));
-  return MCDisassembler::Success;
-}
-
 static DecodeStatus
 DecodeYGPRX0IsDDCRegisterClass(MCInst &Inst, uint64_t RegNo, uint64_t Address,
                                const MCDisassembler *Decoder) {

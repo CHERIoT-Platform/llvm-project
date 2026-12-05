@@ -69,11 +69,6 @@ class RISCVCapReg<RISCVRegWithSubRegs subreg, string n, list<string> alt = []>
   let SubRegIndices = [sub_cap_addr];
 }
 
-class RISCVCapRegPseudo<bits<5> Enc, string n, list<string> alt = []> : Register<n> {
-  let HWEncoding{4-0} = Enc;
-  let AltNames = alt;
-}
-
 let FallbackRegAltNameIndex = NoRegAltName in
 def ABIRegAltName : RegAltNameIndex;
 
@@ -237,72 +232,48 @@ let RegAltNameIndices = [ABIRegAltName] in {
   }
   // CHERI capability registers (Y extension)
   let SubRegIndices = [sub_cap_addr] in {
-    let isConstant = true in def X0_Y
-        : RISCVCapReg<X0, "x0", ["zero", "null", "c0", "czero", "cnull"]>,
-        DwarfRegAlias<X0>;
-    let CostPerUse = [0, 1] in {
-      def X1_Y : RISCVCapReg<X1, "x1", ["ra", "c1", "cra"]>, DwarfRegAlias<X1>;
-      def X2_Y : RISCVCapReg<X2, "x2", ["sp", "c2", "csp"]>, DwarfRegAlias<X2>;
-      def X3_Y : RISCVCapReg<X3, "x3", ["gp", "c3", "cgp"]>, DwarfRegAlias<X3>;
-      def X4_Y : RISCVCapReg<X4, "x4", ["tp", "c4", "ctp"]>, DwarfRegAlias<X4>;
-      def X5_Y : RISCVCapReg<X5, "x5", ["t0", "c5", "ct0"]>, DwarfRegAlias<X5>;
-      def X6_Y : RISCVCapReg<X6, "x6", ["t1", "c6", "ct1"]>, DwarfRegAlias<X6>;
-      def X7_Y : RISCVCapReg<X7, "x7", ["t2", "c7", "ct2"]>, DwarfRegAlias<X7>;
-    }
-    def X8_Y : RISCVCapReg<X8, "x8", ["s0", "fp", "c8", "cs0", "cfp"]>,
-               DwarfRegAlias<X8>;
-    def X9_Y : RISCVCapReg<X9, "x9", ["s1", "c9", "cs1"]>, DwarfRegAlias<X9>;
-    def X10_Y : RISCVCapReg<X10, "x10", ["a0", "c10", "ca0"]>,
-                DwarfRegAlias<X10>;
-    def X11_Y : RISCVCapReg<X11, "x11", ["a1", "c11", "ca1"]>,
-                DwarfRegAlias<X11>;
-    def X12_Y : RISCVCapReg<X12, "x12", ["a2", "c12", "ca2"]>,
-                DwarfRegAlias<X12>;
-    def X13_Y : RISCVCapReg<X13, "x13", ["a3", "c13", "ca3"]>,
-                DwarfRegAlias<X13>;
-    def X14_Y : RISCVCapReg<X14, "x14", ["a4", "c14", "ca4"]>,
-                DwarfRegAlias<X14>;
-    def X15_Y : RISCVCapReg<X15, "x15", ["a5", "c15", "ca5"]>,
-                DwarfRegAlias<X15>;
-    let CostPerUse = [0, 1] in {
-      def X16_Y : RISCVCapReg<X16, "x16", ["a6", "c16", "ca6"]>,
-                  DwarfRegAlias<X16>;
-      def X17_Y : RISCVCapReg<X17, "x17", ["a7", "c17", "ca7"]>,
-                  DwarfRegAlias<X17>;
-      def X18_Y : RISCVCapReg<X18, "x18", ["s2", "c18", "cs2"]>,
-                  DwarfRegAlias<X18>;
-      def X19_Y : RISCVCapReg<X19, "x19", ["s3", "c19", "cs3"]>,
-                  DwarfRegAlias<X19>;
-      def X20_Y : RISCVCapReg<X20, "x20", ["s4", "c20", "cs4"]>,
-                  DwarfRegAlias<X20>;
-      def X21_Y : RISCVCapReg<X21, "x21", ["s5", "c21", "cs5"]>,
-                  DwarfRegAlias<X21>;
-      def X22_Y : RISCVCapReg<X22, "x22", ["s6", "c22", "cs6"]>,
-                  DwarfRegAlias<X22>;
-      def X23_Y : RISCVCapReg<X23, "x23", ["s7", "c23", "cs7"]>,
-                  DwarfRegAlias<X23>;
-      def X24_Y : RISCVCapReg<X24, "x24", ["s8", "c24", "cs8"]>,
-                  DwarfRegAlias<X24>;
-      def X25_Y : RISCVCapReg<X25, "x25", ["s9", "c25", "cs9"]>,
-                  DwarfRegAlias<X25>;
-      def X26_Y : RISCVCapReg<X26, "x26", ["s10", "c26", "cs10"]>,
-                  DwarfRegAlias<X26>;
-      def X27_Y : RISCVCapReg<X27, "x27", ["s11", "c27", "cs11"]>,
-                  DwarfRegAlias<X27>;
-      def X28_Y : RISCVCapReg<X28, "x28", ["t3", "c28", "ct3"]>,
-                  DwarfRegAlias<X28>;
-      def X29_Y : RISCVCapReg<X29, "x29", ["t4", "c29", "ct4"]>,
-                  DwarfRegAlias<X29>;
-      def X30_Y : RISCVCapReg<X30, "x30", ["t5", "c30", "ct5"]>,
-                  DwarfRegAlias<X30>;
-      def X31_Y : RISCVCapReg<X31, "x31", ["t6", "c31", "ct6"]>,
-                  DwarfRegAlias<X31>;
-    }
+  let isConstant = true in
+  def X0_Y : RISCVCapReg<X0, "x0", ["zero", "null", "c0", "czero", "cnull"]>, DwarfRegAlias<X0>;
+  let CostPerUse = [0, 1] in {
+  def X1_Y : RISCVCapReg<X1, "x1", ["ra", "c1", "cra"]>, DwarfRegAlias<X1>;
+  def X2_Y : RISCVCapReg<X2, "x2", ["sp", "c2", "csp"]>, DwarfRegAlias<X2>;
+  def X3_Y : RISCVCapReg<X3, "x3", ["gp", "c3", "cgp"]>, DwarfRegAlias<X3>;
+  def X4_Y : RISCVCapReg<X4, "x4", ["tp", "c4", "ctp"]>, DwarfRegAlias<X4>;
+  def X5_Y : RISCVCapReg<X5, "x5", ["t0", "c5", "ct0"]>, DwarfRegAlias<X5>;
+  def X6_Y : RISCVCapReg<X6, "x6", ["t1", "c6", "ct1"]>, DwarfRegAlias<X6>;
+  def X7_Y : RISCVCapReg<X7, "x7", ["t2", "c7", "ct2"]>, DwarfRegAlias<X7>;
+  }
+  def X8_Y : RISCVCapReg<X8, "x8", ["s0", "fp", "c8", "cs0", "cfp"]>, DwarfRegAlias<X8>;
+  def X9_Y : RISCVCapReg<X9, "x9", ["s1", "c9", "cs1"]>, DwarfRegAlias<X9>;
+  def X10_Y : RISCVCapReg<X10, "x10", ["a0", "c10", "ca0"]>, DwarfRegAlias<X10>;
+  def X11_Y : RISCVCapReg<X11, "x11", ["a1", "c11", "ca1"]>, DwarfRegAlias<X11>;
+  def X12_Y : RISCVCapReg<X12, "x12", ["a2", "c12", "ca2"]>, DwarfRegAlias<X12>;
+  def X13_Y : RISCVCapReg<X13, "x13", ["a3", "c13", "ca3"]>, DwarfRegAlias<X13>;
+  def X14_Y : RISCVCapReg<X14, "x14", ["a4", "c14", "ca4"]>, DwarfRegAlias<X14>;
+  def X15_Y : RISCVCapReg<X15, "x15", ["a5", "c15", "ca5"]>, DwarfRegAlias<X15>;
+  let CostPerUse = [0, 1] in {
+  def X16_Y : RISCVCapReg<X16, "x16", ["a6", "c16", "ca6"]>, DwarfRegAlias<X16>;
+  def X17_Y : RISCVCapReg<X17, "x17", ["a7", "c17", "ca7"]>, DwarfRegAlias<X17>;
+  def X18_Y : RISCVCapReg<X18, "x18", ["s2", "c18", "cs2"]>, DwarfRegAlias<X18>;
+  def X19_Y : RISCVCapReg<X19, "x19", ["s3", "c19", "cs3"]>, DwarfRegAlias<X19>;
+  def X20_Y : RISCVCapReg<X20, "x20", ["s4", "c20", "cs4"]>, DwarfRegAlias<X20>;
+  def X21_Y : RISCVCapReg<X21, "x21", ["s5", "c21", "cs5"]>, DwarfRegAlias<X21>;
+  def X22_Y : RISCVCapReg<X22, "x22", ["s6", "c22", "cs6"]>, DwarfRegAlias<X22>;
+  def X23_Y : RISCVCapReg<X23, "x23", ["s7", "c23", "cs7"]>, DwarfRegAlias<X23>;
+  def X24_Y : RISCVCapReg<X24, "x24", ["s8", "c24", "cs8"]>, DwarfRegAlias<X24>;
+  def X25_Y : RISCVCapReg<X25, "x25", ["s9", "c25", "cs9"]>, DwarfRegAlias<X25>;
+  def X26_Y : RISCVCapReg<X26, "x26", ["s10", "c26", "cs10"]>, DwarfRegAlias<X26>;
+  def X27_Y : RISCVCapReg<X27, "x27", ["s11", "c27", "cs11"]>, DwarfRegAlias<X27>;
+  def X28_Y : RISCVCapReg<X28, "x28", ["t3", "c28", "ct3"]>, DwarfRegAlias<X28>;
+  def X29_Y : RISCVCapReg<X29, "x29", ["t4", "c29", "ct4"]>, DwarfRegAlias<X29>;
+  def X30_Y : RISCVCapReg<X30, "x30", ["t5", "c30", "ct5"]>, DwarfRegAlias<X30>;
+  def X31_Y : RISCVCapReg<X31, "x31", ["t6", "c31", "ct6"]>, DwarfRegAlias<X31>;
+  }
   }
 
   // This is the encoding of DDC when C0 means DDC, and not the encoding of DDC
   // as a special capability register.
-  def DDC : RISCVCapRegPseudo<0, "ddc", ["ddc"]>;
+  def DDC : RISCVReg<0, "ddc", ["ddc"]>;
 }
 
 def XLenVT : ValueTypeByHwMode<[RV32I, RV64I, RV32Y, RV64Y],
@@ -481,12 +452,9 @@ def GPRTC : GPRRegisterClass<(add (sequence "X%u", 6, 7),
                                   (sequence "X%u", 28, 31))>;
 def GPRTCNonX7 : GPRRegisterClass<(sub GPRTC, X7)>;
 
-def YGPRTC
-    : RegisterClass<"RISCV", [YLenVT, YLenFloatVT], 64,
-                    (add(sequence "X%u_Y", 6, 7), (sequence "X%u_Y", 10, 17),
-                        (sequence "X%u_Y", 28, 31))> {
-  let RegInfos = YLenRI;
-}
+def YGPRTC : YGPRRegisterClass<(add (sequence "X%u_Y", 6, 7),
+                                    (sequence "X%u_Y", 10, 17),
+                                    (sequence "X%u_Y", 28, 31))>;
 
 def SP_X : GPRRegisterClass<(add X2)> {
   let DecoderMethod = "DecodeSingleRegister<RISCV::X2, 2>";
@@ -498,10 +466,6 @@ def SP_Y : YGPRRegisterClass<(add X2_Y)> {
   let DiagnosticString = SP_X.DiagnosticString;
 }
 defm SP : PtrRegClassByHwMode<SP_X, SP_Y>;
-
-def CSP : RegisterClass<"RISCV", [YLenVT, YLenFloatVT], 64, (add X2_Y)> {
-  let RegInfos = YLenRI;
-}
 
 // Callee-saved Registers from s0 to s7, used by instructions in Zcmp and Xqccmp.
 def GPRS07 : GPRRegisterClass<(add (sequence "X%u", 8, 9),

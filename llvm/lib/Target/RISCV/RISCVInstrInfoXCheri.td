@@ -295,7 +295,7 @@ multiclass CAMO_C_rr_aq_rl<string YLenstr, bits<5> funct5, bits<3> funct3,
 let hasSideEffects = 0, mayLoad = 1, mayStore = 0 in
 class CCheriStackLoad<bits<3> funct3, string OpcodeStr,
                       RegisterClass cls, DAGOperand opnd>
-    : RVInst16CI<funct3, OPC_C2, (outs cls:$rd), (ins CSP:$rs1, opnd:$imm),
+    : RVInst16CI<funct3, OPC_C2, (outs cls:$rd), (ins SP_Y:$rs1, opnd:$imm),
                  OpcodeStr, "$rd, ${imm}(${rs1})"> {
   bits<0> rs1;
 }
@@ -303,7 +303,7 @@ class CCheriStackLoad<bits<3> funct3, string OpcodeStr,
 let hasSideEffects = 0, mayLoad = 0, mayStore = 1 in
 class CCheriStackStore<bits<3> funct3, string OpcodeStr,
                        RegisterClass cls, DAGOperand opnd>
-    : RVInst16CSS<funct3, OPC_C2, (outs), (ins cls:$rs2, CSP:$rs1, opnd:$imm),
+    : RVInst16CSS<funct3, OPC_C2, (outs), (ins cls:$rs2, SP_Y:$rs1, opnd:$imm),
                   OpcodeStr, "$rs2, ${imm}(${rs1})"> {
   bits<0> rs1;
 }
@@ -1077,7 +1077,7 @@ let Predicates = [HasCheri, HasCheriRVC, HasStdExtZca, IsCapMode] in {
 
 let hasSideEffects = 0, mayLoad = 0, mayStore = 0, Uses = [X2_Y] in
 def C_CIncOffsetImm4CSPN : RVInst16CIW<0b000, OPC_C0, (outs YGPRC:$rd),
-                                       (ins CSP:$rs1, uimm10_lsb00nonzero:$imm),
+                                       (ins SP_Y:$rs1, uimm10_lsb00nonzero:$imm),
                                        "c.cincoffset4cspn", "$rd, $rs1, $imm"> {
   bits<0> rs1;
   let Inst{12-11} = imm{5-4};
@@ -1173,8 +1173,8 @@ def C_CJAL : RVInst16CJ<0b001, OPC_C1, (outs), (ins bare_simm12_lsb0:$offset),
                         "c.cjal", "$offset">;
 
 let hasSideEffects = 0, mayLoad = 0, mayStore = 0 in
-def C_CIncOffsetImm16CSP : RVInst16CI<0b011, OPC_C1, (outs CSP:$rd_wb),
-                                      (ins CSP:$rs1, simm10_lsb0000nonzero:$imm),
+def C_CIncOffsetImm16CSP : RVInst16CI<0b011, OPC_C1, (outs SP_Y:$rd_wb),
+                                      (ins SP_Y:$rs1, simm10_lsb0000nonzero:$imm),
                                       "c.cincoffset16csp", "$rs1, $imm"> {
   bits<0> rs1;
   let Constraints = "$rs1 = $rd_wb";
@@ -1272,9 +1272,9 @@ def C_CSDCSP : CCheriStackStore<0b111, "c.csdcsp", GPR, uimm9_lsb000> {
 
 let Predicates = [HasCheri, HasCheriRVC, HasStdExtZca, IsCapMode] in {
 def : InstAlias<"c.cincoffsetimm4cspn $rd, $rs1, $imm",
-                (C_CIncOffsetImm4CSPN YGPRC:$rd, CSP:$rs1, uimm10_lsb00nonzero:$imm), 0>;
+                (C_CIncOffsetImm4CSPN YGPRC:$rd, SP_Y:$rs1, uimm10_lsb00nonzero:$imm), 0>;
 def : InstAlias<"c.cincoffsetimm16csp $rd, $imm",
-                (C_CIncOffsetImm16CSP CSP:$rd, simm10_lsb0000nonzero:$imm), 0>;
+                (C_CIncOffsetImm16CSP SP_Y:$rd, simm10_lsb0000nonzero:$imm), 0>;
 def : MnemonicAlias<"c.lw", "c.clw">;
 def : MnemonicAlias<"c.sw", "c.csw">;
 def : MnemonicAlias<"c.sc", "c.csc">;
@@ -2455,8 +2455,8 @@ let Predicates = [HasCheri, HasCheriot, IsRV32, IsCapMode] in {
 
 // Quadrant 0
 let Predicates = [HasCheri, HasCheriRVC, HasStdExtZca, IsCapMode] in {
-def : CompressPat<(CIncOffsetImm YGPRC:$rd, CSP:$rs1, uimm10_lsb00nonzero:$imm),
-                  (C_CIncOffsetImm4CSPN YGPRC:$rd, CSP:$rs1, uimm10_lsb00nonzero:$imm)>;
+def : CompressPat<(CIncOffsetImm YGPRC:$rd, SP_Y:$rs1, uimm10_lsb00nonzero:$imm),
+                  (C_CIncOffsetImm4CSPN YGPRC:$rd, SP_Y:$rs1, uimm10_lsb00nonzero:$imm)>;
 } // Predicates = [HasCheri, HasCheriRVC, HasStdExtZca, IsCapMode]
 
 let Predicates = [HasCheri, HasCheriRVC, HasStdExtZcd, HasStdExtD, IsRV32, IsCapMode] in {
@@ -2527,28 +2527,28 @@ def : CompressPat<(CJAL X0_Y, bare_simm12_lsb0:$offset),
 
 // Quadrant 2
 let Predicates = [HasCheri, HasCheriRVC, HasStdExtZcd, HasStdExtD, IsRV32, IsCapMode] in {
-def : CompressPat<(CFLD FPR64:$rd, CSP:$rs1, uimm9_lsb000:$imm),
-                  (C_CFLDCSP FPR64:$rd, CSP:$rs1, uimm9_lsb000:$imm)>;
+def : CompressPat<(CFLD FPR64:$rd, SP_Y:$rs1, uimm9_lsb000:$imm),
+                  (C_CFLDCSP FPR64:$rd, SP_Y:$rs1, uimm9_lsb000:$imm)>;
 } // Predicates = [HasCheri, HasCheriRVC, HasStdExtZcd, HasStdExtD, IsRV32, IsCapMode]
 
 let Predicates = [HasCheri, HasCheriRVC, HasStdExtZca, IsRV64, IsCapMode] in {
-def : CompressPat<(CLC_128  YGPRNoX0:$rd, CSP:$rs1, uimm10_lsb0000:$imm),
-                  (C_CLCCSP_128  YGPRNoX0:$rd, CSP:$rs1, uimm10_lsb0000:$imm)>;
+def : CompressPat<(CLC_128  YGPRNoX0:$rd, SP_Y:$rs1, uimm10_lsb0000:$imm),
+                  (C_CLCCSP_128  YGPRNoX0:$rd, SP_Y:$rs1, uimm10_lsb0000:$imm)>;
 } // Predicates = [HasCheri, HasCheriRVC, HasStdExtZca, IsRV64, IsCapMode]
 
 let Predicates = [HasCheri, HasCheriRVC, HasStdExtZca, IsCapMode] in {
-def : CompressPat<(CLW GPRNoX0:$rd, CSP:$rs1,  uimm8_lsb00:$imm),
-                  (C_CLWCSP GPRNoX0:$rd, CSP:$rs1, uimm8_lsb00:$imm)>;
+def : CompressPat<(CLW GPRNoX0:$rd, SP_Y:$rs1,  uimm8_lsb00:$imm),
+                  (C_CLWCSP GPRNoX0:$rd, SP_Y:$rs1, uimm8_lsb00:$imm)>;
 } // Predicates = [HasCheri, HasCheriRVC, HasStdExtZca, IsCapMode]
 
 let Predicates = [HasCheri, HasCheriRVC, HasStdExtZca, IsRV32, IsCapMode] in {
-def : CompressPat<(CLC_64  YGPRNoX0:$rd, CSP:$rs1, uimm9_lsb000:$imm),
-                  (C_CLCCSP_64  YGPRNoX0:$rd, CSP:$rs1, uimm9_lsb000:$imm)>;
+def : CompressPat<(CLC_64  YGPRNoX0:$rd, SP_Y:$rs1, uimm9_lsb000:$imm),
+                  (C_CLCCSP_64  YGPRNoX0:$rd, SP_Y:$rs1, uimm9_lsb000:$imm)>;
 } // Predicates = [HasCheri, HasCheriRVC, HasStdExtZca, IsRV32, IsCapMode]
 
 let Predicates = [HasCheri, HasCheriRVC, HasStdExtZca, IsRV64, IsCapMode] in {
-def : CompressPat<(CLD GPRNoX0:$rd, CSP:$rs1, uimm9_lsb000:$imm),
-                  (C_CLDCSP GPRNoX0:$rd, CSP:$rs1, uimm9_lsb000:$imm)>;
+def : CompressPat<(CLD GPRNoX0:$rd, SP_Y:$rs1, uimm9_lsb000:$imm),
+                  (C_CLDCSP GPRNoX0:$rd, SP_Y:$rs1, uimm9_lsb000:$imm)>;
 } // Predicates = [HasCheri, HasCheriRVC, HasStdExtZca, IsRV64, IsCapMode]
 
 let Predicates = [HasCheri, HasCheriRVC, HasStdExtZca, IsCapMode] in {
@@ -2562,28 +2562,28 @@ def : CompressPat<(CJALR X1_Y,  YGPRNoX0:$rs1, 0),
 } // Predicates = [HasCheri, HasCheriRVC, HasStdExtZca, IsCapMode]
 
 let Predicates = [HasCheri, HasCheriRVC, HasStdExtZcd, HasStdExtD, IsRV32, IsCapMode] in {
-def : CompressPat<(CFSD FPR64:$rs2, CSP:$rs1, uimm9_lsb000:$imm),
-                  (C_CFSDCSP FPR64:$rs2, CSP:$rs1, uimm9_lsb000:$imm)>;
+def : CompressPat<(CFSD FPR64:$rs2, SP_Y:$rs1, uimm9_lsb000:$imm),
+                  (C_CFSDCSP FPR64:$rs2, SP_Y:$rs1, uimm9_lsb000:$imm)>;
 } // Predicates = [HasCheri, HasCheriRVC, HasStdExtZcd, HasStdExtD, IsRV32, IsCapMode]
 
 let Predicates = [HasCheri, HasCheriRVC, HasStdExtZca, IsRV64, IsCapMode] in {
-def : CompressPat<(CSC_128 YGPR:$rs2, CSP:$rs1, uimm10_lsb0000:$imm),
-                  (C_CSCCSP_128 YGPR:$rs2, CSP:$rs1, uimm10_lsb0000:$imm)>;
+def : CompressPat<(CSC_128 YGPR:$rs2, SP_Y:$rs1, uimm10_lsb0000:$imm),
+                  (C_CSCCSP_128 YGPR:$rs2, SP_Y:$rs1, uimm10_lsb0000:$imm)>;
 } // Predicates = [HasCheri, HasCheriRVC, HasStdExtZca, IsRV64, IsCapMode]
 
 let Predicates = [HasCheri, HasCheriRVC, HasStdExtZca, IsCapMode] in {
-def : CompressPat<(CSW GPR:$rs2, CSP:$rs1, uimm8_lsb00:$imm),
-                  (C_CSWCSP GPR:$rs2, CSP:$rs1, uimm8_lsb00:$imm)>;
+def : CompressPat<(CSW GPR:$rs2, SP_Y:$rs1, uimm8_lsb00:$imm),
+                  (C_CSWCSP GPR:$rs2, SP_Y:$rs1, uimm8_lsb00:$imm)>;
 } // Predicates = [HasCheri, HasCheriRVC, HasStdExtZca, IsCapMode]
 
 let Predicates = [HasCheri, HasCheriRVC, HasStdExtZca, IsRV32, IsCapMode] in {
-def : CompressPat<(CSC_64 YGPR:$rs2, CSP:$rs1, uimm9_lsb000:$imm),
-                  (C_CSCCSP_64 YGPR:$rs2, CSP:$rs1, uimm9_lsb000:$imm)>;
+def : CompressPat<(CSC_64 YGPR:$rs2, SP_Y:$rs1, uimm9_lsb000:$imm),
+                  (C_CSCCSP_64 YGPR:$rs2, SP_Y:$rs1, uimm9_lsb000:$imm)>;
 } // Predicates = [HasCheri, HasCheriRVC, HasStdExtZca, IsRV32, IsCapMode]
 
 let Predicates = [HasCheri, HasCheriRVC, HasStdExtZca, IsRV64, IsCapMode] in {
-def : CompressPat<(CSD GPR:$rs2, CSP:$rs1, uimm9_lsb000:$imm),
-                  (C_CSDCSP GPR:$rs2, CSP:$rs1, uimm9_lsb000:$imm)>;
+def : CompressPat<(CSD GPR:$rs2, SP_Y:$rs1, uimm9_lsb000:$imm),
+                  (C_CSDCSP GPR:$rs2, SP_Y:$rs1, uimm9_lsb000:$imm)>;
 } // Predicates = [HasCheri, HasCheriRVC, HasStdExtZca, IsRV64, IsCapMode]
 
 

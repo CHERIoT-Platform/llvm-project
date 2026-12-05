@@ -384,8 +384,7 @@ mlir::Value AtomicInfo::emitAtomicLoadOp(cir::MemOrder order, bool isVolatile,
   cir::LoadOp op =
       cgf.getBuilder().createLoad(loc, addr, /*isVolatile=*/isVolatile);
   op.setMemOrder(order);
-
-  assert(!cir::MissingFeatures::opTBAA());
+  cgf.decorateOperationWithTBAA(op, lvalue.getTBAAInfo());
   return op;
 }
 
@@ -1795,8 +1794,7 @@ void CIRGenFunction::emitAtomicStore(RValue rvalue, LValue dest,
     // Other decoration.
     if (isVolatile)
       store.setIsVolatile(true);
-
-    assert(!cir::MissingFeatures::opLoadStoreTbaa());
+    decorateOperationWithTBAA(store, dest.getTBAAInfo());
     return;
   }
 

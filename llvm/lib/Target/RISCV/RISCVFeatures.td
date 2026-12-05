@@ -82,7 +82,7 @@ def HasStdExtE : Predicate<"Subtarget->hasStdExtE()">,
                                     "'E' (Embedded Instruction Set with 16 GPRs)">;
 
 def FeatureStdExtZibi
-    : RISCVExperimentalExtension<0, 1, "Branch with Immediate">,
+    : RISCVExtension<1, 0, "Branch with Immediate">,
       RISCVExtensionBitmask<1, 13>;
 def HasStdExtZibi : Predicate<"Subtarget->hasStdExtZibi()">,
                     AssemblerPredicate<(all_of FeatureStdExtZibi),

@@ -53,6 +53,7 @@ include "RISCVMacroFusion.td"
 //===----------------------------------------------------------------------===//
 include "RISCVSchedAndes45.td"
 include "RISCVSchedCheriotIbex.td"
+include "RISCVSchedGaislerGR765.td"
 include "RISCVSchedGenericOOO.td"
 include "RISCVSchedMIPSP8700.td"
 include "RISCVSchedRocket.td"

@@ -1256,6 +1256,8 @@ bool FormatSpecifier::hasValidLengthModifier(const TargetInfo &Target,
     case ConversionSpecifier::XArg:
     case ConversionSpecifier::nArg:
       return true;
+    case ConversionSpecifier::FreeBSDbArg:
+      return Target.getTriple().isOSOpenBSD();
     case ConversionSpecifier::FreeBSDrArg:
     case ConversionSpecifier::FreeBSDyArg:
       return Target.getTriple().isOSFreeBSD() || Target.getTriple().isPS();
@@ -1297,6 +1299,8 @@ bool FormatSpecifier::hasValidLengthModifier(const TargetInfo &Target,
     case ConversionSpecifier::ZArg:
         case ConversionSpecifier::CHERIpArg:
       return true;
+    case ConversionSpecifier::FreeBSDbArg:
+      return Target.getTriple().isOSOpenBSD();
     case ConversionSpecifier::FreeBSDrArg:
     case ConversionSpecifier::FreeBSDyArg:
       return Target.getTriple().isOSFreeBSD() || Target.getTriple().isPS();

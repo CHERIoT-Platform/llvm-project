@@ -554,7 +554,12 @@ void ELFWriter::computeSymbolTable(const RevGroupMapTy &RevGroupMap) {
     bool Local = Symbol.getBinding() == ELF::STB_LOCAL;
     assert(Local || !Symbol.isTemporary());
 
-    if (Symbol.getType() == ELF::STT_SPARC_REGISTER) {
+    // STT_SPARC_REGISTER is STT_LOPROC, so it only means a register symbol
+    // for SPARC V9.
+    bool IsSparcRegister =
+        Symbol.getType() == ELF::STT_SPARC_REGISTER &&
+        OWriter.TargetObjectWriter->getEMachine() == ELF::EM_SPARCV9;
+    if (IsSparcRegister) {
       // A SPARC register symbol is undefined and holds the register number as
       // its value.
       MSD.SectionIndex = ELF::SHN_UNDEF;
@@ -593,7 +598,7 @@ void ELFWriter::computeSymbolTable(const RevGroupMapTy &RevGroupMap) {
     // and allow ld/objcopy --discard-locals to discard such symbols.
     // A SPARC register symbol for a scratch register has an empty name.
     StringRef Name = Symbol.getName();
-    if (Name.empty() && Symbol.getType() != ELF::STT_SPARC_REGISTER)
+    if (Name.empty() && !IsSparcRegister)
       Name = ".L0 ";
 
     // Sections have their own string table
@@ -1373,7 +1378,11 @@ void ELFObjectWriter::recordRelocation(const MCFragment &F,
       return;
     }
 
-    assert(!IsPCRel && "should have been folded");
+    if (IsPCRel) {
+      Ctx.reportError(Fixup.getLoc(),
+                      "unsupported symbol difference in PC-relative operand");
+      return;
+    }
     IsPCRel = true;
     Addend += FixupOffset - Asm->getSymbolOffset(SymB);
   }

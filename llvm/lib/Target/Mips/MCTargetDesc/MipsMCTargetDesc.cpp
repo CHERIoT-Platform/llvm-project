@@ -255,10 +255,23 @@ createMipsMCRegisterInfo(const Triple &TT, const MCTargetOptions &Options) {
   return X;
 }
 
+void MIPS_MC::setDefaultFP64(MCSubtargetInfo &STI, StringRef FS) {
+  for (StringRef Feature : llvm::split(FS, ','))
+    if (Feature == "+fp64" || Feature == "-fp64")
+      return;
+  if ((STI.hasFeature(Mips::FeatureMips3) ||
+       STI.hasFeature(Mips::FeatureMips32r6)) &&
+      !STI.hasFeature(Mips::FeatureFP64Bit))
+    STI.ToggleFeature(Mips::FeatureFP64Bit);
+}
+
 static MCSubtargetInfo *createMipsMCSubtargetInfo(const Triple &TT,
                                                   StringRef CPU, StringRef FS) {
   CPU = MIPS_MC::selectMipsCPU(TT, CPU);
-  return createMipsMCSubtargetInfoImpl(TT, CPU, /*TuneCPU*/ CPU, FS);
+  MCSubtargetInfo *STI =
+      createMipsMCSubtargetInfoImpl(TT, CPU, /*TuneCPU*/ CPU, FS);
+  MIPS_MC::setDefaultFP64(*STI, FS);
+  return STI;
 }
 
 static MCAsmInfo *createMipsMCAsmInfo(const MCRegisterInfo &MRI,

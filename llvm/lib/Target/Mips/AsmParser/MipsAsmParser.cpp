@@ -253,6 +253,9 @@ class MipsAsmParser : public MCTargetAsmParser, public MipsInstEmitter {
                                              MCStreamer &Out,
                                              const MCSubtargetInfo *STI);
 
+  // Emits a branch together with the delay slot the expansion fills itself.
+  void emitWithFilledDelaySlot(function_ref<void()> EmitBranchAndSlot);
+
   bool expandJalWithRegs(MCInst &Inst, SMLoc IDLoc, MCStreamer &Out,
                          const MCSubtargetInfo *STI);
 
@@ -512,8 +515,13 @@ class MipsAsmParser : public MCTargetAsmParser, public MipsInstEmitter {
     FeatureBitset FeatureBits = OldFeatures;
     FeatureBits &= ~MipsAssemblerOptions::AllArchRelatedMask;
     STI.setFeatureBits(FeatureBits);
-    setAvailableFeatures(
-        ComputeAvailableFeatures(STI.ToggleFeature(ArchFeature)));
+    FeatureBits = STI.ToggleFeature(ArchFeature);
+    // Like GNU as, select 64-bit FPRs for MIPS III and later, and MIPS32r6.
+    if ((FeatureBits[Mips::FeatureMips3] ||
+         FeatureBits[Mips::FeatureMips32r6]) &&
+        !FeatureBits[Mips::FeatureFP64Bit])
+      FeatureBits = STI.ToggleFeature(Mips::FeatureFP64Bit);
+    setAvailableFeatures(ComputeAvailableFeatures(FeatureBits));
     AssemblerOptions.back()->setFeatures(STI.getFeatureBits());
     emitHazardNopsForISAChange(OldFeatures);
   }
@@ -3340,6 +3348,22 @@ MipsAsmParser::expandCapLoadC1(MCInst &Inst, SMLoc IDLoc, bool is64Bit,
   return MER_Success;
 }
 
+void MipsAsmParser::emitWithFilledDelaySlot(
+    function_ref<void()> EmitBranchAndSlot) {
+  // In reorder mode, the emitted assembly would get another delay slot when
+  // assembled again (e.g. inline asm). Mark the already filled slot as
+  // noreorder without changing the mode of the surrounding code.
+  if (!AssemblerOptions.back()->isReorder()) {
+    EmitBranchAndSlot();
+    return;
+  }
+  MipsTargetStreamer &TOut = getTargetStreamer();
+  TOut.emitDirectiveSetPush();
+  TOut.emitDirectiveSetNoReorder();
+  EmitBranchAndSlot();
+  TOut.emitDirectiveSetPop();
+}
+
 bool MipsAsmParser::expandJalWithRegs(MCInst &Inst, SMLoc IDLoc,
                                       MCStreamer &Out,
                                       const MCSubtargetInfo *STI) {
@@ -3374,14 +3398,18 @@ bool MipsAsmParser::expandJalWithRegs(MCInst &Inst, SMLoc IDLoc,
     const MCOperand SecondRegOp = Inst.getOperand(1);
     JalrInst.addOperand(SecondRegOp);
   }
-  emitInstruction(JalrInst, *STI);
 
   // If .set reorder is active and branch instruction has a delay slot,
   // emit a NOP after it.
   const MCInstrDesc &MCID = MII.get(JalrInst.getOpcode());
-  if (MCID.hasDelaySlot() && AssemblerOptions.back()->isReorder())
-    TOut.emitEmptyDelaySlot(hasShortDelaySlot(JalrInst), IDLoc,
-                            STI);
+  if (!MCID.hasDelaySlot() || !AssemblerOptions.back()->isReorder()) {
+    emitInstruction(JalrInst, *STI);
+    return false;
+  }
+  emitWithFilledDelaySlot([&] {
+    emitInstruction(JalrInst, *STI);
+    TOut.emitEmptyDelaySlot(hasShortDelaySlot(JalrInst), IDLoc, STI);
+  });
 
   return false;
 }
@@ -4419,13 +4447,18 @@ bool MipsAsmParser::expandUncondBranchMMPseudo(MCInst &Inst, SMLoc IDLoc,
       Inst.addOperand(MCOperand::createImm(Offset.getImm()));
     }
   }
-  emitInstruction(Inst, *STI);
 
   // If .set reorder is active and branch instruction has a delay slot,
   // emit a NOP after it.
   const MCInstrDesc &MCID = MII.get(Inst.getOpcode());
-  if (MCID.hasDelaySlot() && AssemblerOptions.back()->isReorder())
+  if (!MCID.hasDelaySlot() || !AssemblerOptions.back()->isReorder()) {
+    emitInstruction(Inst, *STI);
+    return false;
+  }
+  emitWithFilledDelaySlot([&] {
+    emitInstruction(Inst, *STI);
     TOut.emitEmptyDelaySlot(true, IDLoc, STI);
+  });
 
   return false;
 }
@@ -5138,8 +5171,10 @@ bool MipsAsmParser::expandDivRem(MCInst &Inst, SMLoc IDLoc, MCStreamer &Out,
       BrTarget = Context.createTempSymbol();
       LabelOp =
           MCOperand::createExpr(MCSymbolRefExpr::create(BrTarget, Context));
-      TOut.emitRRX(Mips::BNE, RtReg, ZeroReg, LabelOp, IDLoc, STI);
-      TOut.emitNop(IDLoc, STI);
+      emitWithFilledDelaySlot([&] {
+        TOut.emitRRX(Mips::BNE, RtReg, ZeroReg, LabelOp, IDLoc, STI);
+        TOut.emitNop(IDLoc, STI);
+      });
     }
 
     if (!UseTraps)
@@ -5962,11 +5997,13 @@ bool MipsAsmParser::expandAbs(MCInst &Inst, SMLoc IDLoc, MCStreamer &Out,
   MCRegister FirstRegOp = Inst.getOperand(0).getReg();
   MCRegister SecondRegOp = Inst.getOperand(1).getReg();
 
-  TOut.emitRI(Mips::BGEZ, SecondRegOp, 8, IDLoc, STI);
-  if (FirstRegOp != SecondRegOp)
-    TOut.emitRRR(Mips::ADDu, FirstRegOp, SecondRegOp, Mips::R0, IDLoc, STI);
-  else
-    TOut.emitEmptyDelaySlot(false, IDLoc, STI);
+  emitWithFilledDelaySlot([&] {
+    TOut.emitRI(Mips::BGEZ, SecondRegOp, 8, IDLoc, STI);
+    if (FirstRegOp != SecondRegOp)
+      TOut.emitRRR(Mips::ADDu, FirstRegOp, SecondRegOp, Mips::R0, IDLoc, STI);
+    else
+      TOut.emitEmptyDelaySlot(false, IDLoc, STI);
+  });
   TOut.emitRRR(Mips::SUB, FirstRegOp, Mips::R0, SecondRegOp, IDLoc, STI);
 
   return false;
@@ -6024,9 +6061,10 @@ bool MipsAsmParser::expandMulO(MCInst &Inst, SMLoc IDLoc, MCStreamer &Out,
     MCOperand LabelOp =
         MCOperand::createExpr(MCSymbolRefExpr::create(BrTarget, Context));
 
-    TOut.emitRRX(Mips::BEQ, DstReg, ATReg, LabelOp, IDLoc, STI);
-    if (AssemblerOptions.back()->isReorder())
+    emitWithFilledDelaySlot([&] {
+      TOut.emitRRX(Mips::BEQ, DstReg, ATReg, LabelOp, IDLoc, STI);
       TOut.emitNop(IDLoc, STI);
+    });
     TOut.emitII(Mips::BREAK, 6, 0, IDLoc, STI);
 
     TOut.getStreamer().emitLabel(BrTarget);
@@ -6061,9 +6099,10 @@ bool MipsAsmParser::expandMulOU(MCInst &Inst, SMLoc IDLoc, MCStreamer &Out,
     MCOperand LabelOp =
         MCOperand::createExpr(MCSymbolRefExpr::create(BrTarget, Context));
 
-    TOut.emitRRX(Mips::BEQ, ATReg, Mips::R0, LabelOp, IDLoc, STI);
-    if (AssemblerOptions.back()->isReorder())
+    emitWithFilledDelaySlot([&] {
+      TOut.emitRRX(Mips::BEQ, ATReg, Mips::R0, LabelOp, IDLoc, STI);
       TOut.emitNop(IDLoc, STI);
+    });
     TOut.emitII(Mips::BREAK, 6, 0, IDLoc, STI);
 
     TOut.getStreamer().emitLabel(BrTarget);

@@ -87,34 +87,6 @@ def YGPRMemZeroOffset : RegisterOperand<YGPR> {
   let PrintMethod = "printZeroOffsetMemOp";
 }
 
-// A 9-bit unsigned immediate where the least significant four bits are zero.
-def uimm9_lsb0000 : Operand<XLenVT>,
-                    ImmLeaf<XLenVT, [{return isShiftedUInt<5, 4>(Imm);}]> {
-  let ParserMatchClass = UImmAsmOperand<9, "Lsb0000">;
-  let EncoderMethod = "getImmOpValue";
-  let DecoderMethod = "decodeUImmOperand<9>";
-  let MCOperandPredicate = [{
-    int64_t Imm;
-    if (!MCOp.evaluateAsConstantImm(Imm))
-      return false;
-    return isShiftedUInt<5, 4>(Imm);
-  }];
-}
-
-// A 10-bit unsigned immediate where the least significant four bits are zero.
-def uimm10_lsb0000 : Operand<XLenVT>,
-                     ImmLeaf<XLenVT, [{return isShiftedUInt<6, 4>(Imm);}]> {
-  let ParserMatchClass = UImmAsmOperand<10, "Lsb0000">;
-  let EncoderMethod = "getImmOpValue";
-  let DecoderMethod = "decodeUImmOperand<10>";
-  let MCOperandPredicate = [{
-    int64_t Imm;
-    if (!MCOp.evaluateAsConstantImm(Imm))
-      return false;
-    return isShiftedUInt<6, 4>(Imm);
-  }];
-}
-
 def CapFrameAddrRegImm : ComplexPattern<cPTR, 2,
                                         "SelectCapFrameAddrRegImm",
                                         [frameindex, cptradd]>;

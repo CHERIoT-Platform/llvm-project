@@ -52,7 +52,7 @@ AMemberFuncPtr global_virt_func_ptr = &A::bar_virtual;
 // CHECK-NEXT:    [[VIRTUAL_FUNC_PTR:%.*]] = alloca { ptr addrspace(200), i64 }, align 16, addrspace(200)
 // CHECK-NEXT:    [[VIRTUAL_FUNC_PTR_2:%.*]] = alloca { ptr addrspace(200), i64 }, align 16, addrspace(200)
 // CHECK-NEXT:    store i32 0, ptr addrspace(200) [[RETVAL]], align 4
-// CHECK-NEXT:    call addrspace(200) void @_ZN1AC1Ev(ptr addrspace(200) noundef nonnull align 16 dereferenceable(24) [[A]]) #[[ATTR6:[0-9]+]]
+// CHECK-NEXT:    call addrspace(200) void @_ZN1AC1Ev(ptr addrspace(200) noundef nonnull align 16 dereferenceable(24) [[A]]) #[[ATTR7:[0-9]+]]
 // CHECK-NEXT:    store i64 -1, ptr addrspace(200) [[NULL_DATA_PTR]], align 8
 // CHECK-NEXT:    store i64 16, ptr addrspace(200) [[DATA_PTR]], align 8
 // CHECK-NEXT:    store i64 20, ptr addrspace(200) [[DATA_PTR_2]], align 8
@@ -91,7 +91,7 @@ int main() {
 }
 
 // CHECK-LABEL: define {{[^@]+}}@_Z19data_ptr_is_nonnullM1Ai
-// CHECK-SAME: (i64 [[PTR:%.*]]) addrspace(200) #[[ATTR1:[0-9]+]] {
+// CHECK-SAME: (i64 [[PTR:%.*]]) addrspace(200) #[[ATTR3:[0-9]+]] {
 // CHECK-NEXT:  entry:
 // CHECK-NEXT:    [[PTR_ADDR:%.*]] = alloca i64, align 8, addrspace(200)
 // CHECK-NEXT:    store i64 [[PTR]], ptr addrspace(200) [[PTR_ADDR]], align 8
@@ -110,7 +110,7 @@ bool data_ptr_is_nonnull(int A::*ptr) {
 }
 
 // CHECK-LABEL: define {{[^@]+}}@_Z16data_ptr_is_nullM1Ai
-// CHECK-SAME: (i64 [[PTR:%.*]]) addrspace(200) #[[ATTR1]] {
+// CHECK-SAME: (i64 [[PTR:%.*]]) addrspace(200) #[[ATTR3]] {
 // CHECK-NEXT:  entry:
 // CHECK-NEXT:    [[PTR_ADDR:%.*]] = alloca i64, align 8, addrspace(200)
 // CHECK-NEXT:    store i64 [[PTR]], ptr addrspace(200) [[PTR_ADDR]], align 8
@@ -130,7 +130,7 @@ bool data_ptr_is_null(int A::*ptr) {
 }
 
 // CHECK-LABEL: define {{[^@]+}}@_Z14data_ptr_equalM1AiS0_
-// CHECK-SAME: (i64 [[PTR1:%.*]], i64 [[PTR2:%.*]]) addrspace(200) #[[ATTR1]] {
+// CHECK-SAME: (i64 [[PTR1:%.*]], i64 [[PTR2:%.*]]) addrspace(200) #[[ATTR3]] {
 // CHECK-NEXT:  entry:
 // CHECK-NEXT:    [[PTR1_ADDR:%.*]] = alloca i64, align 8, addrspace(200)
 // CHECK-NEXT:    [[PTR2_ADDR:%.*]] = alloca i64, align 8, addrspace(200)
@@ -152,7 +152,7 @@ bool data_ptr_equal(int A::*ptr1, int A::*ptr2) {
 }
 
 // CHECK-LABEL: define {{[^@]+}}@_Z18data_ptr_not_equalM1AiS0_
-// CHECK-SAME: (i64 [[PTR1:%.*]], i64 [[PTR2:%.*]]) addrspace(200) #[[ATTR1]] {
+// CHECK-SAME: (i64 [[PTR1:%.*]], i64 [[PTR2:%.*]]) addrspace(200) #[[ATTR3]] {
 // CHECK-NEXT:  entry:
 // CHECK-NEXT:    [[PTR1_ADDR:%.*]] = alloca i64, align 8, addrspace(200)
 // CHECK-NEXT:    [[PTR2_ADDR:%.*]] = alloca i64, align 8, addrspace(200)
@@ -174,7 +174,7 @@ bool data_ptr_not_equal(int A::*ptr1, int A::*ptr2) {
 }
 
 // CHECK-LABEL: define {{[^@]+}}@_Z19data_ptr_derefereceP1AMS_i
-// CHECK-SAME: (ptr addrspace(200) noundef [[A:%.*]], i64 [[PTR:%.*]]) addrspace(200) #[[ATTR1]] {
+// CHECK-SAME: (ptr addrspace(200) noundef [[A:%.*]], i64 [[PTR:%.*]]) addrspace(200) #[[ATTR3]] {
 // CHECK-NEXT:  entry:
 // CHECK-NEXT:    [[A_ADDR:%.*]] = alloca ptr addrspace(200), align 16, addrspace(200)
 // CHECK-NEXT:    [[PTR_ADDR:%.*]] = alloca i64, align 8, addrspace(200)
@@ -190,7 +190,7 @@ bool data_ptr_not_equal(int A::*ptr1, int A::*ptr2) {
 // N64-SAME: (ptr nofree noundef readonly captures(none) [[A:%.*]], i64 [[PTR:%.*]]) local_unnamed_addr #[[ATTR3:[0-9]+]] {
 // N64-NEXT:  entry:
 // N64-NEXT:    [[MEMPTR_OFFSET:%.*]] = getelementptr inbounds i8, ptr [[A]], i64 [[PTR]]
-// N64-NEXT:    [[TMP0:%.*]] = load i32, ptr [[MEMPTR_OFFSET]], align 4, !tbaa [[TBAA2:![0-9]+]]
+// N64-NEXT:    [[TMP0:%.*]] = load i32, ptr [[MEMPTR_OFFSET]], align 4, !tbaa [[TBAA6:![0-9]+]]
 // N64-NEXT:    ret i32 [[TMP0]]
 //
 int data_ptr_dereferece(A *a, int A::*ptr) {
@@ -201,13 +201,13 @@ int data_ptr_dereferece(A *a, int A::*ptr) {
 // of checking the low bit of the adjustment
 
 // CHECK-LABEL: define {{[^@]+}}@_Z19func_ptr_is_nonnullM1AFivE
-// CHECK-SAME: (ptr addrspace(200) inreg [[PTR_COERCE0:%.*]], i64 inreg [[PTR_COERCE1:%.*]]) addrspace(200) #[[ATTR1]] {
+// CHECK-SAME: (ptr addrspace(200) inreg [[PTR_COERCE0:%.*]], i64 inreg [[PTR_COERCE1:%.*]]) addrspace(200) #[[ATTR3]] {
 // CHECK-NEXT:  entry:
 // CHECK-NEXT:    [[PTR:%.*]] = alloca { ptr addrspace(200), i64 }, align 16, addrspace(200)
 // CHECK-NEXT:    [[PTR_ADDR:%.*]] = alloca { ptr addrspace(200), i64 }, align 16, addrspace(200)
-// CHECK-NEXT:    [[TMP0:%.*]] = getelementptr inbounds nuw { ptr addrspace(200), i64 }, ptr addrspace(200) [[PTR]], i32 0, i32 0
+// CHECK-NEXT:    [[TMP0:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[PTR]], i64 0
 // CHECK-NEXT:    store ptr addrspace(200) [[PTR_COERCE0]], ptr addrspace(200) [[TMP0]], align 16
-// CHECK-NEXT:    [[TMP1:%.*]] = getelementptr inbounds nuw { ptr addrspace(200), i64 }, ptr addrspace(200) [[PTR]], i32 0, i32 1
+// CHECK-NEXT:    [[TMP1:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[PTR]], i64 16
 // CHECK-NEXT:    store i64 [[PTR_COERCE1]], ptr addrspace(200) [[TMP1]], align 16
 // CHECK-NEXT:    [[PTR1:%.*]] = load { ptr addrspace(200), i64 }, ptr addrspace(200) [[PTR]], align 16
 // CHECK-NEXT:    store { ptr addrspace(200), i64 } [[PTR1]], ptr addrspace(200) [[PTR_ADDR]], align 16
@@ -233,13 +233,13 @@ bool func_ptr_is_nonnull(AMemberFuncPtr ptr) {
 }
 
 // CHECK-LABEL: define {{[^@]+}}@_Z16func_ptr_is_nullM1AFivE
-// CHECK-SAME: (ptr addrspace(200) inreg [[PTR_COERCE0:%.*]], i64 inreg [[PTR_COERCE1:%.*]]) addrspace(200) #[[ATTR1]] {
+// CHECK-SAME: (ptr addrspace(200) inreg [[PTR_COERCE0:%.*]], i64 inreg [[PTR_COERCE1:%.*]]) addrspace(200) #[[ATTR3]] {
 // CHECK-NEXT:  entry:
 // CHECK-NEXT:    [[PTR:%.*]] = alloca { ptr addrspace(200), i64 }, align 16, addrspace(200)
 // CHECK-NEXT:    [[PTR_ADDR:%.*]] = alloca { ptr addrspace(200), i64 }, align 16, addrspace(200)
-// CHECK-NEXT:    [[TMP0:%.*]] = getelementptr inbounds nuw { ptr addrspace(200), i64 }, ptr addrspace(200) [[PTR]], i32 0, i32 0
+// CHECK-NEXT:    [[TMP0:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[PTR]], i64 0
 // CHECK-NEXT:    store ptr addrspace(200) [[PTR_COERCE0]], ptr addrspace(200) [[TMP0]], align 16
-// CHECK-NEXT:    [[TMP1:%.*]] = getelementptr inbounds nuw { ptr addrspace(200), i64 }, ptr addrspace(200) [[PTR]], i32 0, i32 1
+// CHECK-NEXT:    [[TMP1:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[PTR]], i64 16
 // CHECK-NEXT:    store i64 [[PTR_COERCE1]], ptr addrspace(200) [[TMP1]], align 16
 // CHECK-NEXT:    [[PTR1:%.*]] = load { ptr addrspace(200), i64 }, ptr addrspace(200) [[PTR]], align 16
 // CHECK-NEXT:    store { ptr addrspace(200), i64 } [[PTR1]], ptr addrspace(200) [[PTR_ADDR]], align 16
@@ -267,20 +267,20 @@ bool func_ptr_is_null(AMemberFuncPtr ptr) {
 }
 
 // CHECK-LABEL: define {{[^@]+}}@_Z14func_ptr_equalM1AFivES1_
-// CHECK-SAME: (ptr addrspace(200) inreg [[PTR1_COERCE0:%.*]], i64 inreg [[PTR1_COERCE1:%.*]], ptr addrspace(200) inreg [[PTR2_COERCE0:%.*]], i64 inreg [[PTR2_COERCE1:%.*]]) addrspace(200) #[[ATTR1]] {
+// CHECK-SAME: (ptr addrspace(200) inreg [[PTR1_COERCE0:%.*]], i64 inreg [[PTR1_COERCE1:%.*]], ptr addrspace(200) inreg [[PTR2_COERCE0:%.*]], i64 inreg [[PTR2_COERCE1:%.*]]) addrspace(200) #[[ATTR3]] {
 // CHECK-NEXT:  entry:
 // CHECK-NEXT:    [[PTR1:%.*]] = alloca { ptr addrspace(200), i64 }, align 16, addrspace(200)
 // CHECK-NEXT:    [[PTR2:%.*]] = alloca { ptr addrspace(200), i64 }, align 16, addrspace(200)
 // CHECK-NEXT:    [[PTR1_ADDR:%.*]] = alloca { ptr addrspace(200), i64 }, align 16, addrspace(200)
 // CHECK-NEXT:    [[PTR2_ADDR:%.*]] = alloca { ptr addrspace(200), i64 }, align 16, addrspace(200)
-// CHECK-NEXT:    [[TMP0:%.*]] = getelementptr inbounds nuw { ptr addrspace(200), i64 }, ptr addrspace(200) [[PTR1]], i32 0, i32 0
+// CHECK-NEXT:    [[TMP0:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[PTR1]], i64 0
 // CHECK-NEXT:    store ptr addrspace(200) [[PTR1_COERCE0]], ptr addrspace(200) [[TMP0]], align 16
-// CHECK-NEXT:    [[TMP1:%.*]] = getelementptr inbounds nuw { ptr addrspace(200), i64 }, ptr addrspace(200) [[PTR1]], i32 0, i32 1
+// CHECK-NEXT:    [[TMP1:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[PTR1]], i64 16
 // CHECK-NEXT:    store i64 [[PTR1_COERCE1]], ptr addrspace(200) [[TMP1]], align 16
 // CHECK-NEXT:    [[PTR11:%.*]] = load { ptr addrspace(200), i64 }, ptr addrspace(200) [[PTR1]], align 16
-// CHECK-NEXT:    [[TMP2:%.*]] = getelementptr inbounds nuw { ptr addrspace(200), i64 }, ptr addrspace(200) [[PTR2]], i32 0, i32 0
+// CHECK-NEXT:    [[TMP2:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[PTR2]], i64 0
 // CHECK-NEXT:    store ptr addrspace(200) [[PTR2_COERCE0]], ptr addrspace(200) [[TMP2]], align 16
-// CHECK-NEXT:    [[TMP3:%.*]] = getelementptr inbounds nuw { ptr addrspace(200), i64 }, ptr addrspace(200) [[PTR2]], i32 0, i32 1
+// CHECK-NEXT:    [[TMP3:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[PTR2]], i64 16
 // CHECK-NEXT:    store i64 [[PTR2_COERCE1]], ptr addrspace(200) [[TMP3]], align 16
 // CHECK-NEXT:    [[PTR22:%.*]] = load { ptr addrspace(200), i64 }, ptr addrspace(200) [[PTR2]], align 16
 // CHECK-NEXT:    store { ptr addrspace(200), i64 } [[PTR11]], ptr addrspace(200) [[PTR1_ADDR]], align 16
@@ -320,20 +320,20 @@ bool func_ptr_equal(AMemberFuncPtr ptr1, AMemberFuncPtr ptr2) {
 }
 
 // CHECK-LABEL: define {{[^@]+}}@_Z18func_ptr_not_equalM1AFivES1_
-// CHECK-SAME: (ptr addrspace(200) inreg [[PTR1_COERCE0:%.*]], i64 inreg [[PTR1_COERCE1:%.*]], ptr addrspace(200) inreg [[PTR2_COERCE0:%.*]], i64 inreg [[PTR2_COERCE1:%.*]]) addrspace(200) #[[ATTR1]] {
+// CHECK-SAME: (ptr addrspace(200) inreg [[PTR1_COERCE0:%.*]], i64 inreg [[PTR1_COERCE1:%.*]], ptr addrspace(200) inreg [[PTR2_COERCE0:%.*]], i64 inreg [[PTR2_COERCE1:%.*]]) addrspace(200) #[[ATTR3]] {
 // CHECK-NEXT:  entry:
 // CHECK-NEXT:    [[PTR1:%.*]] = alloca { ptr addrspace(200), i64 }, align 16, addrspace(200)
 // CHECK-NEXT:    [[PTR2:%.*]] = alloca { ptr addrspace(200), i64 }, align 16, addrspace(200)
 // CHECK-NEXT:    [[PTR1_ADDR:%.*]] = alloca { ptr addrspace(200), i64 }, align 16, addrspace(200)
 // CHECK-NEXT:    [[PTR2_ADDR:%.*]] = alloca { ptr addrspace(200), i64 }, align 16, addrspace(200)
-// CHECK-NEXT:    [[TMP0:%.*]] = getelementptr inbounds nuw { ptr addrspace(200), i64 }, ptr addrspace(200) [[PTR1]], i32 0, i32 0
+// CHECK-NEXT:    [[TMP0:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[PTR1]], i64 0
 // CHECK-NEXT:    store ptr addrspace(200) [[PTR1_COERCE0]], ptr addrspace(200) [[TMP0]], align 16
-// CHECK-NEXT:    [[TMP1:%.*]] = getelementptr inbounds nuw { ptr addrspace(200), i64 }, ptr addrspace(200) [[PTR1]], i32 0, i32 1
+// CHECK-NEXT:    [[TMP1:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[PTR1]], i64 16
 // CHECK-NEXT:    store i64 [[PTR1_COERCE1]], ptr addrspace(200) [[TMP1]], align 16
 // CHECK-NEXT:    [[PTR11:%.*]] = load { ptr addrspace(200), i64 }, ptr addrspace(200) [[PTR1]], align 16
-// CHECK-NEXT:    [[TMP2:%.*]] = getelementptr inbounds nuw { ptr addrspace(200), i64 }, ptr addrspace(200) [[PTR2]], i32 0, i32 0
+// CHECK-NEXT:    [[TMP2:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[PTR2]], i64 0
 // CHECK-NEXT:    store ptr addrspace(200) [[PTR2_COERCE0]], ptr addrspace(200) [[TMP2]], align 16
-// CHECK-NEXT:    [[TMP3:%.*]] = getelementptr inbounds nuw { ptr addrspace(200), i64 }, ptr addrspace(200) [[PTR2]], i32 0, i32 1
+// CHECK-NEXT:    [[TMP3:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[PTR2]], i64 16
 // CHECK-NEXT:    store i64 [[PTR2_COERCE1]], ptr addrspace(200) [[TMP3]], align 16
 // CHECK-NEXT:    [[PTR22:%.*]] = load { ptr addrspace(200), i64 }, ptr addrspace(200) [[PTR2]], align 16
 // CHECK-NEXT:    store { ptr addrspace(200), i64 } [[PTR11]], ptr addrspace(200) [[PTR1_ADDR]], align 16
@@ -373,14 +373,14 @@ bool func_ptr_not_equal(AMemberFuncPtr ptr1, AMemberFuncPtr ptr2) {
 }
 
 // CHECK-LABEL: define {{[^@]+}}@_Z20func_ptr_dereferenceP1AMS_FivE
-// CHECK-SAME: (ptr addrspace(200) noundef [[A:%.*]], ptr addrspace(200) inreg [[PTR_COERCE0:%.*]], i64 inreg [[PTR_COERCE1:%.*]]) addrspace(200) #[[ATTR1]] {
+// CHECK-SAME: (ptr addrspace(200) noundef [[A:%.*]], ptr addrspace(200) inreg [[PTR_COERCE0:%.*]], i64 inreg [[PTR_COERCE1:%.*]]) addrspace(200) #[[ATTR3]] {
 // CHECK-NEXT:  entry:
 // CHECK-NEXT:    [[PTR:%.*]] = alloca { ptr addrspace(200), i64 }, align 16, addrspace(200)
 // CHECK-NEXT:    [[A_ADDR:%.*]] = alloca ptr addrspace(200), align 16, addrspace(200)
 // CHECK-NEXT:    [[PTR_ADDR:%.*]] = alloca { ptr addrspace(200), i64 }, align 16, addrspace(200)
-// CHECK-NEXT:    [[TMP0:%.*]] = getelementptr inbounds nuw { ptr addrspace(200), i64 }, ptr addrspace(200) [[PTR]], i32 0, i32 0
+// CHECK-NEXT:    [[TMP0:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[PTR]], i64 0
 // CHECK-NEXT:    store ptr addrspace(200) [[PTR_COERCE0]], ptr addrspace(200) [[TMP0]], align 16
-// CHECK-NEXT:    [[TMP1:%.*]] = getelementptr inbounds nuw { ptr addrspace(200), i64 }, ptr addrspace(200) [[PTR]], i32 0, i32 1
+// CHECK-NEXT:    [[TMP1:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[PTR]], i64 16
 // CHECK-NEXT:    store i64 [[PTR_COERCE1]], ptr addrspace(200) [[TMP1]], align 16
 // CHECK-NEXT:    [[PTR1:%.*]] = load { ptr addrspace(200), i64 }, ptr addrspace(200) [[PTR]], align 16
 // CHECK-NEXT:    store ptr addrspace(200) [[A]], ptr addrspace(200) [[A_ADDR]], align 16
@@ -397,8 +397,8 @@ bool func_ptr_not_equal(AMemberFuncPtr ptr1, AMemberFuncPtr ptr2) {
 // CHECK:       memptr.virtual:
 // CHECK-NEXT:    [[VTABLE:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[TMP4]], align 16
 // CHECK-NEXT:    [[MEMPTR_VTABLE_OFFSET:%.*]] = ptrtoint ptr addrspace(200) [[MEMPTR_PTR]] to i64
-// CHECK-NEXT:    [[TMP6:%.*]] = getelementptr i8, ptr addrspace(200) [[VTABLE]], i64 [[MEMPTR_VTABLE_OFFSET]], !nosanitize [[META2:![0-9]+]]
-// CHECK-NEXT:    [[MEMPTR_VIRTUALFN:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[TMP6]], align 16, !nosanitize [[META2]]
+// CHECK-NEXT:    [[TMP6:%.*]] = getelementptr i8, ptr addrspace(200) [[VTABLE]], i64 [[MEMPTR_VTABLE_OFFSET]], !nosanitize [[META1:![0-9]+]]
+// CHECK-NEXT:    [[MEMPTR_VIRTUALFN:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[TMP6]], align 16, !nosanitize [[META1]]
 // CHECK-NEXT:    br label [[MEMPTR_END:%.*]]
 // CHECK:       memptr.nonvirtual:
 // CHECK-NEXT:    br label [[MEMPTR_END]]
@@ -408,7 +408,7 @@ bool func_ptr_not_equal(AMemberFuncPtr ptr1, AMemberFuncPtr ptr2) {
 // CHECK-NEXT:    ret i32 [[CALL]]
 //
 // N64-LABEL: define {{[^@]+}}@_Z20func_ptr_dereferenceP1AMS_FivE
-// N64-SAME: (ptr noundef [[A:%.*]], i64 inreg [[PTR_COERCE0:%.*]], i64 inreg [[PTR_COERCE1:%.*]]) local_unnamed_addr #[[ATTR1:[0-9]+]] {
+// N64-SAME: (ptr noundef [[A:%.*]], i64 inreg [[PTR_COERCE0:%.*]], i64 inreg [[PTR_COERCE1:%.*]]) local_unnamed_addr #[[ATTR4:[0-9]+]] {
 // N64-NEXT:  entry:
 // N64-NEXT:    [[MEMPTR_ADJ_SHIFTED:%.*]] = ashr i64 [[PTR_COERCE1]], 1
 // N64-NEXT:    [[TMP0:%.*]] = getelementptr inbounds i8, ptr [[A]], i64 [[MEMPTR_ADJ_SHIFTED]]
@@ -416,16 +416,16 @@ bool func_ptr_not_equal(AMemberFuncPtr ptr1, AMemberFuncPtr ptr2) {
 // N64-NEXT:    [[MEMPTR_ISVIRTUAL_NOT:%.*]] = icmp eq i64 [[TMP1]], 0
 // N64-NEXT:    br i1 [[MEMPTR_ISVIRTUAL_NOT]], label [[MEMPTR_NONVIRTUAL:%.*]], label [[MEMPTR_VIRTUAL:%.*]]
 // N64:       memptr.virtual:
-// N64-NEXT:    [[VTABLE:%.*]] = load ptr, ptr [[TMP0]], align 8, !tbaa [[TBAA6:![0-9]+]]
-// N64-NEXT:    [[TMP2:%.*]] = getelementptr i8, ptr [[VTABLE]], i64 [[PTR_COERCE0]], !nosanitize [[META8:![0-9]+]]
-// N64-NEXT:    [[MEMPTR_VIRTUALFN:%.*]] = load ptr, ptr [[TMP2]], align 8, !nosanitize [[META8]]
+// N64-NEXT:    [[VTABLE:%.*]] = load ptr, ptr [[TMP0]], align 8, !tbaa [[TBAA7:![0-9]+]]
+// N64-NEXT:    [[TMP2:%.*]] = getelementptr i8, ptr [[VTABLE]], i64 [[PTR_COERCE0]], !nosanitize [[META9:![0-9]+]]
+// N64-NEXT:    [[MEMPTR_VIRTUALFN:%.*]] = load ptr, ptr [[TMP2]], align 8, !nosanitize [[META9]]
 // N64-NEXT:    br label [[MEMPTR_END:%.*]]
 // N64:       memptr.nonvirtual:
 // N64-NEXT:    [[MEMPTR_NONVIRTUALFN:%.*]] = inttoptr i64 [[PTR_COERCE0]] to ptr
 // N64-NEXT:    br label [[MEMPTR_END]]
 // N64:       memptr.end:
 // N64-NEXT:    [[TMP3:%.*]] = phi ptr [ [[MEMPTR_VIRTUALFN]], [[MEMPTR_VIRTUAL]] ], [ [[MEMPTR_NONVIRTUALFN]], [[MEMPTR_NONVIRTUAL]] ]
-// N64-NEXT:    [[CALL:%.*]] = tail call noundef signext i32 [[TMP3]](ptr noundef nonnull align 8 dereferenceable(16) [[TMP0]]) #[[ATTR5:[0-9]+]]
+// N64-NEXT:    [[CALL:%.*]] = tail call noundef signext i32 [[TMP3]](ptr noundef nonnull align 8 dereferenceable(16) [[TMP0]]) #[[ATTR6:[0-9]+]]
 // N64-NEXT:    ret i32 [[CALL]]
 //
 int func_ptr_dereference(A *a, AMemberFuncPtr ptr) {
@@ -434,7 +434,7 @@ int func_ptr_dereference(A *a, AMemberFuncPtr ptr) {
 
 // Check using Member pointers as return values an parameters
 // CHECK-LABEL: define {{[^@]+}}@_Z15return_func_ptrv
-// CHECK-SAME: () addrspace(200) #[[ATTR1]] {
+// CHECK-SAME: () addrspace(200) #[[ATTR3]] {
 // CHECK-NEXT:  entry:
 // CHECK-NEXT:    ret { ptr addrspace(200), i64 } { ptr addrspace(200) getelementptr (i8, ptr addrspace(200) null, i64 16), i64 1 }
 //
@@ -448,13 +448,13 @@ AMemberFuncPtr return_func_ptr() {
 }
 
 // CHECK-LABEL: define {{[^@]+}}@_Z13take_func_ptrM1AFivE
-// CHECK-SAME: (ptr addrspace(200) inreg [[PTR_COERCE0:%.*]], i64 inreg [[PTR_COERCE1:%.*]]) addrspace(200) #[[ATTR1]] {
+// CHECK-SAME: (ptr addrspace(200) inreg [[PTR_COERCE0:%.*]], i64 inreg [[PTR_COERCE1:%.*]]) addrspace(200) #[[ATTR3]] {
 // CHECK-NEXT:  entry:
 // CHECK-NEXT:    [[PTR:%.*]] = alloca { ptr addrspace(200), i64 }, align 16, addrspace(200)
 // CHECK-NEXT:    [[PTR_ADDR:%.*]] = alloca { ptr addrspace(200), i64 }, align 16, addrspace(200)
-// CHECK-NEXT:    [[TMP0:%.*]] = getelementptr inbounds nuw { ptr addrspace(200), i64 }, ptr addrspace(200) [[PTR]], i32 0, i32 0
+// CHECK-NEXT:    [[TMP0:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[PTR]], i64 0
 // CHECK-NEXT:    store ptr addrspace(200) [[PTR_COERCE0]], ptr addrspace(200) [[TMP0]], align 16
-// CHECK-NEXT:    [[TMP1:%.*]] = getelementptr inbounds nuw { ptr addrspace(200), i64 }, ptr addrspace(200) [[PTR]], i32 0, i32 1
+// CHECK-NEXT:    [[TMP1:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[PTR]], i64 16
 // CHECK-NEXT:    store i64 [[PTR_COERCE1]], ptr addrspace(200) [[TMP1]], align 16
 // CHECK-NEXT:    [[PTR1:%.*]] = load { ptr addrspace(200), i64 }, ptr addrspace(200) [[PTR]], align 16
 // CHECK-NEXT:    store { ptr addrspace(200), i64 } [[PTR1]], ptr addrspace(200) [[PTR_ADDR]], align 16
@@ -469,13 +469,13 @@ void take_func_ptr(AMemberFuncPtr ptr) {
 }
 
 // CHECK-LABEL: define {{[^@]+}}@_Z20passthrough_func_ptrM1AFivE
-// CHECK-SAME: (ptr addrspace(200) inreg [[PTR_COERCE0:%.*]], i64 inreg [[PTR_COERCE1:%.*]]) addrspace(200) #[[ATTR1]] {
+// CHECK-SAME: (ptr addrspace(200) inreg [[PTR_COERCE0:%.*]], i64 inreg [[PTR_COERCE1:%.*]]) addrspace(200) #[[ATTR3]] {
 // CHECK-NEXT:  entry:
 // CHECK-NEXT:    [[PTR:%.*]] = alloca { ptr addrspace(200), i64 }, align 16, addrspace(200)
 // CHECK-NEXT:    [[PTR_ADDR:%.*]] = alloca { ptr addrspace(200), i64 }, align 16, addrspace(200)
-// CHECK-NEXT:    [[TMP0:%.*]] = getelementptr inbounds nuw { ptr addrspace(200), i64 }, ptr addrspace(200) [[PTR]], i32 0, i32 0
+// CHECK-NEXT:    [[TMP0:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[PTR]], i64 0
 // CHECK-NEXT:    store ptr addrspace(200) [[PTR_COERCE0]], ptr addrspace(200) [[TMP0]], align 16
-// CHECK-NEXT:    [[TMP1:%.*]] = getelementptr inbounds nuw { ptr addrspace(200), i64 }, ptr addrspace(200) [[PTR]], i32 0, i32 1
+// CHECK-NEXT:    [[TMP1:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[PTR]], i64 16
 // CHECK-NEXT:    store i64 [[PTR_COERCE1]], ptr addrspace(200) [[TMP1]], align 16
 // CHECK-NEXT:    [[PTR1:%.*]] = load { ptr addrspace(200), i64 }, ptr addrspace(200) [[PTR]], align 16
 // CHECK-NEXT:    store { ptr addrspace(200), i64 } [[PTR1]], ptr addrspace(200) [[PTR_ADDR]], align 16
@@ -507,29 +507,29 @@ struct C {
   ~C();
 };
 // CHECK-LABEL: define {{[^@]+}}@_ZN6PR75563fooEv
-// CHECK-SAME: () addrspace(200) #[[ATTR1]] {
+// CHECK-SAME: () addrspace(200) #[[ATTR3]] {
 // CHECK-NEXT:  entry:
 // CHECK-NEXT:    [[AGG_TMP_ENSURED:%.*]] = alloca %"struct.PR7556::A", align 1, addrspace(200)
 // CHECK-NEXT:    [[AGG_TMP_ENSURED1:%.*]] = alloca %"struct.PR7556::B", align 4, addrspace(200)
 // CHECK-NEXT:    [[AGG_TMP_ENSURED2:%.*]] = alloca %"struct.PR7556::C", align 8, addrspace(200)
-// CHECK-NEXT:    call addrspace(200) void @_ZN6PR75561AD1Ev(ptr addrspace(200) noundef nonnull align 1 dereferenceable(1) [[AGG_TMP_ENSURED]]) #[[ATTR6]]
+// CHECK-NEXT:    call addrspace(200) void @_ZN6PR75561AD1Ev(ptr addrspace(200) noundef nonnull align 1 dereferenceable(1) [[AGG_TMP_ENSURED]]) #[[ATTR7]]
 // CHECK-NEXT:    call addrspace(200) void @llvm.memset.p200.i64(ptr addrspace(200) align 4 [[AGG_TMP_ENSURED1]], i8 0, i64 4, i1 false)
-// CHECK-NEXT:    call addrspace(200) void @_ZN6PR75561BD1Ev(ptr addrspace(200) noundef nonnull align 4 dead_on_return(4) dereferenceable(4) [[AGG_TMP_ENSURED1]]) #[[ATTR6]]
+// CHECK-NEXT:    call addrspace(200) void @_ZN6PR75561BD1Ev(ptr addrspace(200) noundef nonnull align 4 dead_on_return(4) dereferenceable(4) [[AGG_TMP_ENSURED1]]) #[[ATTR7]]
 // CHECK-NEXT:    call addrspace(200) void @llvm.memcpy.p200.p200.i64(ptr addrspace(200) align 8 [[AGG_TMP_ENSURED2]], ptr addrspace(200) align 8 @[[GLOB0:[0-9]+]], i64 8, i1 false)
-// CHECK-NEXT:    call addrspace(200) void @_ZN6PR75561CD1Ev(ptr addrspace(200) noundef nonnull align 8 dead_on_return(8) dereferenceable(8) [[AGG_TMP_ENSURED2]]) #[[ATTR6]]
+// CHECK-NEXT:    call addrspace(200) void @_ZN6PR75561CD1Ev(ptr addrspace(200) noundef nonnull align 8 dead_on_return(8) dereferenceable(8) [[AGG_TMP_ENSURED2]]) #[[ATTR7]]
 // CHECK-NEXT:    ret void
 //
 // N64-LABEL: define {{[^@]+}}@_ZN6PR75563fooEv
-// N64-SAME: () local_unnamed_addr #[[ATTR1]] {
+// N64-SAME: () local_unnamed_addr #[[ATTR4]] {
 // N64-NEXT:  entry:
 // N64-NEXT:    [[AGG_TMP_ENSURED:%.*]] = alloca %"struct.PR7556::A", align 1
 // N64-NEXT:    [[AGG_TMP_ENSURED1:%.*]] = alloca %"struct.PR7556::B", align 4
 // N64-NEXT:    [[AGG_TMP_ENSURED2:%.*]] = alloca %"struct.PR7556::C", align 8
-// N64-NEXT:    call void @_ZN6PR75561AD1Ev(ptr noundef nonnull align 1 dereferenceable(1) [[AGG_TMP_ENSURED]]) #[[ATTR5]]
+// N64-NEXT:    call void @_ZN6PR75561AD1Ev(ptr noundef nonnull align 1 dereferenceable(1) [[AGG_TMP_ENSURED]]) #[[ATTR6]]
 // N64-NEXT:    store i32 0, ptr [[AGG_TMP_ENSURED1]], align 4
-// N64-NEXT:    call void @_ZN6PR75561BD1Ev(ptr noundef nonnull align 4 dead_on_return(4) dereferenceable(4) [[AGG_TMP_ENSURED1]]) #[[ATTR5]]
+// N64-NEXT:    call void @_ZN6PR75561BD1Ev(ptr noundef nonnull align 4 dead_on_return(4) dereferenceable(4) [[AGG_TMP_ENSURED1]]) #[[ATTR6]]
 // N64-NEXT:    store i64 -1, ptr [[AGG_TMP_ENSURED2]], align 8
-// N64-NEXT:    call void @_ZN6PR75561CD1Ev(ptr noundef nonnull align 8 dead_on_return(8) dereferenceable(8) [[AGG_TMP_ENSURED2]]) #[[ATTR5]]
+// N64-NEXT:    call void @_ZN6PR75561CD1Ev(ptr noundef nonnull align 8 dead_on_return(8) dereferenceable(8) [[AGG_TMP_ENSURED2]]) #[[ATTR6]]
 // N64-NEXT:    ret void
 //
 void foo() {

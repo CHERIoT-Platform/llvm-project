@@ -70,7 +70,7 @@ struct ShortDataLong {
 // CHECK-NEXT:    [[BF_SET5:%.*]] = or i120 [[BF_CLEAR4]], [[BF_SHL3]]
 // CHECK-NEXT:    store i120 [[BF_SET5]], ptr addrspace(200) [[TMP6]], align 8
 // CHECK-NEXT:    [[TMP8:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[DATA_ADDR]], align 16
-// CHECK-NEXT:    [[STATUS:%.*]] = getelementptr inbounds nuw [[STRUCT_SHORTDATALONG:%.*]], ptr addrspace(200) [[TMP8]], i32 0, i32 1
+// CHECK-NEXT:    [[STATUS:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[TMP8]], i64 15
 // CHECK-NEXT:    store i8 24, ptr addrspace(200) [[STATUS]], align 1
 // CHECK-NEXT:    ret void
 //

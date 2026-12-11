@@ -41,15 +41,15 @@ struct S {
 // MIPS64C128-LABEL: @get_uninitialised_struct(
 // MIPS64C128-NEXT:  entry:
 // MIPS64C128-NEXT:    call void @llvm.memset.p0.i64(ptr align 16 [[AGG_RESULT:%.*]], i8 0, i64 64, i1 false), !annotation [[META1]]
-// MIPS64C128-NEXT:    [[TMP0:%.*]] = getelementptr inbounds [[STRUCT_S:%.*]], ptr [[AGG_RESULT]], i32 0, i32 0
+// MIPS64C128-NEXT:    [[TMP0:%.*]] = getelementptr inbounds i8, ptr [[AGG_RESULT]], i64 0
 // MIPS64C128-NEXT:    store ptr addrspace(200) getelementptr (i8, ptr addrspace(200) null, i64 -6148914691236517206), ptr [[TMP0]], align 16, !annotation [[META1]]
-// MIPS64C128-NEXT:    [[TMP1:%.*]] = getelementptr inbounds [[STRUCT_S]], ptr [[AGG_RESULT]], i32 0, i32 1
-// MIPS64C128-NEXT:    [[TMP2:%.*]] = getelementptr inbounds [2 x ptr addrspace(200)], ptr [[TMP1]], i32 0, i32 0
+// MIPS64C128-NEXT:    [[TMP1:%.*]] = getelementptr inbounds i8, ptr [[AGG_RESULT]], i64 16
+// MIPS64C128-NEXT:    [[TMP2:%.*]] = getelementptr inbounds i8, ptr [[TMP1]], i64 0
 // MIPS64C128-NEXT:    store ptr addrspace(200) getelementptr (i8, ptr addrspace(200) null, i64 -6148914691236517206), ptr [[TMP2]], align 16, !annotation [[META1]]
-// MIPS64C128-NEXT:    [[TMP3:%.*]] = getelementptr inbounds [2 x ptr addrspace(200)], ptr [[TMP1]], i32 0, i32 1
+// MIPS64C128-NEXT:    [[TMP3:%.*]] = getelementptr inbounds i8, ptr [[TMP1]], i64 16
 // MIPS64C128-NEXT:    store ptr addrspace(200) getelementptr (i8, ptr addrspace(200) null, i64 -6148914691236517206), ptr [[TMP3]], align 16, !annotation [[META1]]
-// MIPS64C128-NEXT:    [[TMP4:%.*]] = getelementptr inbounds [[STRUCT_S]], ptr [[AGG_RESULT]], i32 0, i32 2
-// MIPS64C128-NEXT:    [[TMP5:%.*]] = getelementptr inbounds [[UNION_ANON:%.*]], ptr [[TMP4]], i32 0, i32 0
+// MIPS64C128-NEXT:    [[TMP4:%.*]] = getelementptr inbounds i8, ptr [[AGG_RESULT]], i64 48
+// MIPS64C128-NEXT:    [[TMP5:%.*]] = getelementptr inbounds i8, ptr [[TMP4]], i64 0
 // MIPS64C128-NEXT:    store ptr addrspace(200) getelementptr (i8, ptr addrspace(200) null, i64 -6148914691236517206), ptr [[TMP5]], align 16, !annotation [[META1]]
 // MIPS64C128-NEXT:    ret void
 //
@@ -65,15 +65,15 @@ struct S {
 // RISCV64-NEXT:    [[RESULT_PTR:%.*]] = alloca ptr, align 8
 // RISCV64-NEXT:    store ptr [[AGG_RESULT:%.*]], ptr [[RESULT_PTR]], align 8
 // RISCV64-NEXT:    call void @llvm.memset.p0.i64(ptr align 16 [[AGG_RESULT]], i8 0, i64 64, i1 false), !annotation [[META5]]
-// RISCV64-NEXT:    [[TMP0:%.*]] = getelementptr inbounds [[STRUCT_S:%.*]], ptr [[AGG_RESULT]], i32 0, i32 0
+// RISCV64-NEXT:    [[TMP0:%.*]] = getelementptr inbounds i8, ptr [[AGG_RESULT]], i64 0
 // RISCV64-NEXT:    store ptr addrspace(200) getelementptr (i8, ptr addrspace(200) null, i64 -6148914691236517206), ptr [[TMP0]], align 16, !annotation [[META5]]
-// RISCV64-NEXT:    [[TMP1:%.*]] = getelementptr inbounds [[STRUCT_S]], ptr [[AGG_RESULT]], i32 0, i32 1
-// RISCV64-NEXT:    [[TMP2:%.*]] = getelementptr inbounds [2 x ptr addrspace(200)], ptr [[TMP1]], i32 0, i32 0
+// RISCV64-NEXT:    [[TMP1:%.*]] = getelementptr inbounds i8, ptr [[AGG_RESULT]], i64 16
+// RISCV64-NEXT:    [[TMP2:%.*]] = getelementptr inbounds i8, ptr [[TMP1]], i64 0
 // RISCV64-NEXT:    store ptr addrspace(200) getelementptr (i8, ptr addrspace(200) null, i64 -6148914691236517206), ptr [[TMP2]], align 16, !annotation [[META5]]
-// RISCV64-NEXT:    [[TMP3:%.*]] = getelementptr inbounds [2 x ptr addrspace(200)], ptr [[TMP1]], i32 0, i32 1
+// RISCV64-NEXT:    [[TMP3:%.*]] = getelementptr inbounds i8, ptr [[TMP1]], i64 16
 // RISCV64-NEXT:    store ptr addrspace(200) getelementptr (i8, ptr addrspace(200) null, i64 -6148914691236517206), ptr [[TMP3]], align 16, !annotation [[META5]]
-// RISCV64-NEXT:    [[TMP4:%.*]] = getelementptr inbounds [[STRUCT_S]], ptr [[AGG_RESULT]], i32 0, i32 2
-// RISCV64-NEXT:    [[TMP5:%.*]] = getelementptr inbounds [[UNION_ANON:%.*]], ptr [[TMP4]], i32 0, i32 0
+// RISCV64-NEXT:    [[TMP4:%.*]] = getelementptr inbounds i8, ptr [[AGG_RESULT]], i64 48
+// RISCV64-NEXT:    [[TMP5:%.*]] = getelementptr inbounds i8, ptr [[TMP4]], i64 0
 // RISCV64-NEXT:    store ptr addrspace(200) getelementptr (i8, ptr addrspace(200) null, i64 -6148914691236517206), ptr [[TMP5]], align 16, !annotation [[META5]]
 // RISCV64-NEXT:    ret void
 //

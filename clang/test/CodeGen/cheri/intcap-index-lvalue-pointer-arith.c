@@ -5,10 +5,10 @@
 
 // CHECK-LABEL: define {{.*}} @f(
 // CHECK: [[ADDR:%.*]] = call {{.*}}i32 @llvm.cheri.cap.address.get.i32(ptr addrspace(200) %{{.*}})
-// CHECK: getelementptr inbounds i32, ptr addrspace(200) %{{.*}}, i32 [[ADDR]]
+// CHECK: getelementptr inbounds [4 x i8], ptr addrspace(200) %{{.*}}, i32 [[ADDR]]
 int f(int *p, __intcap_t i) { return *(p + i); }
 
 // CHECK-LABEL: define {{.*}} @g(
 // CHECK: [[ADDR:%.*]] = call {{.*}}i32 @llvm.cheri.cap.address.get.i32(ptr addrspace(200) %{{.*}})
-// CHECK: getelementptr inbounds i32, ptr addrspace(200) %{{.*}}, i32 [[ADDR]]
+// CHECK: getelementptr inbounds [4 x i8], ptr addrspace(200) %{{.*}}, i32 [[ADDR]]
 int g(int *p, __intcap_t i) { return *(i + p); }

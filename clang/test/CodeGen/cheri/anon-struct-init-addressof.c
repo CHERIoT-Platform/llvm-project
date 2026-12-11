@@ -28,19 +28,19 @@ extern int procctl(idtype_t, pid_t, int, void *);
 // CHECK-SAME: (i32 noundef signext [[PARENT:%.*]]) addrspace(200) #[[ATTR0:[0-9]+]] {
 // CHECK-NEXT:  entry:
 // CHECK-NEXT:    [[PARENT_ADDR:%.*]] = alloca i32, align 4, addrspace(200)
-// CHECK-NEXT:    [[INFO:%.*]] = alloca [10 x %struct.procctl_reaper_pidinfo], align 4, addrspace(200)
+// CHECK-NEXT:    [[INFO:%.*]] = alloca [10 x [[STRUCT_PROCCTL_REAPER_PIDINFO:%.*]]], align 4, addrspace(200)
 // CHECK-NEXT:    [[R:%.*]] = alloca i32, align 4, addrspace(200)
 // CHECK-NEXT:    [[DOTCOMPOUNDLITERAL:%.*]] = alloca [[STRUCT_PROCCTL_REAPER_PIDS:%.*]], align 16, addrspace(200)
 // CHECK-NEXT:    store i32 [[PARENT]], ptr addrspace(200) [[PARENT_ADDR]], align 4
-// CHECK-NEXT:    [[ARRAYDECAY:%.*]] = getelementptr inbounds [10 x %struct.procctl_reaper_pidinfo], ptr addrspace(200) [[INFO]], i64 0, i64 0
+// CHECK-NEXT:    [[ARRAYDECAY:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[INFO]], i64 0
 // CHECK-NEXT:    call addrspace(200) void @llvm.memset.p200.i64(ptr addrspace(200) align 4 [[ARRAYDECAY]], i8 0, i64 720, i1 false)
 // CHECK-NEXT:    [[TMP0:%.*]] = load i32, ptr addrspace(200) [[PARENT_ADDR]], align 4
 // CHECK-NEXT:    call addrspace(200) void @llvm.memset.p200.i64(ptr addrspace(200) align 16 [[DOTCOMPOUNDLITERAL]], i8 0, i64 80, i1 false)
-// CHECK-NEXT:    [[RP_COUNT:%.*]] = getelementptr inbounds nuw [[STRUCT_PROCCTL_REAPER_PIDS]], ptr addrspace(200) [[DOTCOMPOUNDLITERAL]], i32 0, i32 0
+// CHECK-NEXT:    [[RP_COUNT:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[DOTCOMPOUNDLITERAL]], i64 0
 // CHECK-NEXT:    store i32 10, ptr addrspace(200) [[RP_COUNT]], align 16
-// CHECK-NEXT:    [[RP_PAD0:%.*]] = getelementptr inbounds nuw [[STRUCT_PROCCTL_REAPER_PIDS]], ptr addrspace(200) [[DOTCOMPOUNDLITERAL]], i32 0, i32 1
-// CHECK-NEXT:    [[RP_PIDS:%.*]] = getelementptr inbounds nuw [[STRUCT_PROCCTL_REAPER_PIDS]], ptr addrspace(200) [[DOTCOMPOUNDLITERAL]], i32 0, i32 2
-// CHECK-NEXT:    [[ARRAYDECAY1:%.*]] = getelementptr inbounds [10 x %struct.procctl_reaper_pidinfo], ptr addrspace(200) [[INFO]], i64 0, i64 0
+// CHECK-NEXT:    [[RP_PAD0:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[DOTCOMPOUNDLITERAL]], i64 4
+// CHECK-NEXT:    [[RP_PIDS:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[DOTCOMPOUNDLITERAL]], i64 64
+// CHECK-NEXT:    [[ARRAYDECAY1:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[INFO]], i64 0
 // CHECK-NEXT:    store ptr addrspace(200) [[ARRAYDECAY1]], ptr addrspace(200) [[RP_PIDS]], align 16
 // CHECK-NEXT:    [[CALL:%.*]] = call signext addrspace(200) i32 @procctl(i32 noundef signext 0, i32 noundef signext [[TMP0]], i32 noundef signext 22, ptr addrspace(200) noundef [[DOTCOMPOUNDLITERAL]])
 // CHECK-NEXT:    store i32 [[CALL]], ptr addrspace(200) [[R]], align 4

@@ -41,11 +41,14 @@ public:
   bool assignCalleeSavedSpillSlots(MachineFunction &MF, const
     TargetRegisterInfo *TRI, std::vector<CalleeSavedInfo> &CSI) const override;
 
+  void processFunctionBeforeFrameFinalized(MachineFunction &MF,
+                                           RegScavenger *RS) const override;
+
 private:
   void emitInterruptEpilogueStub(MachineFunction &MF,
                                  MachineBasicBlock &MBB) const;
-  void emitInterruptPrologueStub(MachineFunction &MF,
-                                 MachineBasicBlock &MBB) const;
+  void emitInterruptPrologueStub(MachineFunction &MF, MachineBasicBlock &MBB,
+                                 MachineBasicBlock::iterator MBBI) const;
 };
 
 } // end namespace llvm

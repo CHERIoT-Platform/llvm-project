@@ -16,7 +16,7 @@ void do_stuff(ns_dtab *tab);
 // PCREL-LABEL: @test(
 // PCREL-NEXT:  entry:
 // PCREL-NEXT:    [[MDATA_ADDR:%.*]] = alloca ptr addrspace(200), align 16, addrspace(200)
-// PCREL-NEXT:    [[DTAB:%.*]] = alloca [2 x %struct._ns_dtab], align 16, addrspace(200)
+// PCREL-NEXT:    [[DTAB:%.*]] = alloca [2 x [[STRUCT__NS_DTAB:%.*]]], align 16, addrspace(200)
 // PCREL-NEXT:    [[I:%.*]] = alloca i32, align 4, addrspace(200)
 // PCREL-NEXT:    store ptr addrspace(200) [[MDATA:%.*]], ptr addrspace(200) [[MDATA_ADDR]], align 16
 // PCREL-NEXT:    call addrspace(200) void @llvm.memcpy.p200.p200.i64(ptr addrspace(200) align 16 [[DTAB]], ptr addrspace(200) align 16 @__const.test.dtab, i64 96, i1 false)
@@ -31,17 +31,17 @@ void do_stuff(ns_dtab *tab);
 // PCREL-NEXT:    [[TMP1:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[MDATA_ADDR]], align 16
 // PCREL-NEXT:    [[TMP2:%.*]] = load i32, ptr addrspace(200) [[I]], align 4
 // PCREL-NEXT:    [[IDXPROM:%.*]] = sext i32 [[TMP2]] to i64
-// PCREL-NEXT:    [[ARRAYIDX:%.*]] = getelementptr inbounds [2 x %struct._ns_dtab], ptr addrspace(200) [[DTAB]], i64 0, i64 [[IDXPROM]]
-// PCREL-NEXT:    [[MDATA2:%.*]] = getelementptr inbounds nuw [[STRUCT__NS_DTAB:%.*]], ptr addrspace(200) [[ARRAYIDX]], i32 0, i32 2
+// PCREL-NEXT:    [[ARRAYIDX:%.*]] = getelementptr inbounds [48 x i8], ptr addrspace(200) [[DTAB]], i64 [[IDXPROM]]
+// PCREL-NEXT:    [[MDATA2:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[ARRAYIDX]], i64 32
 // PCREL-NEXT:    store ptr addrspace(200) [[TMP1]], ptr addrspace(200) [[MDATA2]], align 16
 // PCREL-NEXT:    br label [[FOR_INC:%.*]]
 // PCREL:       for.inc:
 // PCREL-NEXT:    [[TMP3:%.*]] = load i32, ptr addrspace(200) [[I]], align 4
 // PCREL-NEXT:    [[INC:%.*]] = add nsw i32 [[TMP3]], 1
 // PCREL-NEXT:    store i32 [[INC]], ptr addrspace(200) [[I]], align 4
-// PCREL-NEXT:    br label [[FOR_COND]], !llvm.loop [[LOOP2:![0-9]+]]
+// PCREL-NEXT:    br label [[FOR_COND]], !llvm.loop [[LOOP1:![0-9]+]]
 // PCREL:       for.end:
-// PCREL-NEXT:    [[ARRAYDECAY:%.*]] = getelementptr inbounds [2 x %struct._ns_dtab], ptr addrspace(200) [[DTAB]], i64 0, i64 0
+// PCREL-NEXT:    [[ARRAYDECAY:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[DTAB]], i64 0
 // PCREL-NEXT:    call addrspace(200) void @do_stuff(ptr addrspace(200) noundef [[ARRAYDECAY]])
 // PCREL-NEXT:    ret void
 //

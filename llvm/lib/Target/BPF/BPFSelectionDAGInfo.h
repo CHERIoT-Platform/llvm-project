@@ -32,8 +32,6 @@ public:
                                   PreserveCheriTags PreserveTags,
                                   MachinePointerInfo DstPtrInfo,
                                   MachinePointerInfo SrcPtrInfo) const override;
-
-  unsigned getCommonMaxStoresPerMemFunc() const;
 };
 
 } // namespace llvm

@@ -5,15 +5,14 @@
 
 define dso_local i8* @ptr(i8** %ptr, i8* %val) {
 ; CHECK-LABEL: ptr:
-; CHECK-NEXT:    .cfi_startproc
-; CHECK-NEXT:  // %bb.0: // %entry
-; CHECK-NEXT:    mov x8, x0
+; CHECK:       // %bb.0: // %entry
 ; CHECK-NEXT:  .LBB0_1: // %atomicrmw.start
 ; CHECK-NEXT:    // =>This Inner Loop Header: Depth=1
-; CHECK-NEXT:    ldaxr x0, [x8]
-; CHECK-NEXT:    stlxr w9, x1, [x8]
+; CHECK-NEXT:    ldaxr x8, [x0]
+; CHECK-NEXT:    stlxr w9, x1, [x0]
 ; CHECK-NEXT:    cbnz w9, .LBB0_1
 ; CHECK-NEXT:  // %bb.2: // %atomicrmw.end
+; CHECK-NEXT:    mov x0, x8
 ; CHECK-NEXT:    ret
 entry:
   %tmp = atomicrmw xchg i8** %ptr, i8* %val seq_cst
@@ -22,15 +21,14 @@ entry:
 
 define dso_local i64 @int(i64* %ptr, i64 %val) {
 ; CHECK-LABEL: int:
-; CHECK-NEXT:    .cfi_startproc
-; CHECK-NEXT:  // %bb.0: // %entry
-; CHECK-NEXT:    mov x8, x0
+; CHECK:       // %bb.0: // %entry
 ; CHECK-NEXT:  .LBB1_1: // %atomicrmw.start
 ; CHECK-NEXT:    // =>This Inner Loop Header: Depth=1
-; CHECK-NEXT:    ldaxr x0, [x8]
-; CHECK-NEXT:    stlxr w9, x1, [x8]
+; CHECK-NEXT:    ldaxr x8, [x0]
+; CHECK-NEXT:    stlxr w9, x1, [x0]
 ; CHECK-NEXT:    cbnz w9, .LBB1_1
 ; CHECK-NEXT:  // %bb.2: // %atomicrmw.end
+; CHECK-NEXT:    mov x0, x8
 ; CHECK-NEXT:    ret
 entry:
   %tmp = atomicrmw xchg i64* %ptr, i64 %val seq_cst

@@ -14,7 +14,7 @@
 // HYBRID-RUNTIME-LABEL: define {{[^@]+}}@maybe_unrepresentable
 // HYBRID-RUNTIME-SAME: (ptr addrspace(200) noundef [[INPUT:%.*]], i64 noundef [[INDEX:%.*]]) #[[ATTR0:[0-9]+]] {
 // HYBRID-RUNTIME-NEXT:  entry:
-// HYBRID-RUNTIME-NEXT:    [[ADD_PTR:%.*]] = getelementptr inbounds i32, ptr addrspace(200) [[INPUT]], i64 [[INDEX]]
+// HYBRID-RUNTIME-NEXT:    [[ADD_PTR:%.*]] = getelementptr inbounds [4 x i8], ptr addrspace(200) [[INPUT]], i64 [[INDEX]]
 // HYBRID-RUNTIME-NEXT:    [[TAG_PRE:%.*]] = call i1 @llvm.cheri.cap.tag.get(ptr addrspace(200) [[INPUT]]), !nosanitize [[META5:![0-9]+]]
 // HYBRID-RUNTIME-NEXT:    [[TAG_POST:%.*]] = call i1 @llvm.cheri.cap.tag.get(ptr addrspace(200) [[ADD_PTR]]), !nosanitize [[META5]]
 // HYBRID-RUNTIME-NEXT:    [[TMP0:%.*]] = icmp eq i1 [[TAG_PRE]], [[TAG_POST]], !nosanitize [[META5]]
@@ -30,7 +30,7 @@
 // HYBRID-TRAP-LABEL: define {{[^@]+}}@maybe_unrepresentable
 // HYBRID-TRAP-SAME: (ptr addrspace(200) noundef [[INPUT:%.*]], i64 noundef [[INDEX:%.*]]) #[[ATTR0:[0-9]+]] {
 // HYBRID-TRAP-NEXT:  entry:
-// HYBRID-TRAP-NEXT:    [[ADD_PTR:%.*]] = getelementptr inbounds i32, ptr addrspace(200) [[INPUT]], i64 [[INDEX]]
+// HYBRID-TRAP-NEXT:    [[ADD_PTR:%.*]] = getelementptr inbounds [4 x i8], ptr addrspace(200) [[INPUT]], i64 [[INDEX]]
 // HYBRID-TRAP-NEXT:    [[TAG_PRE:%.*]] = call i1 @llvm.cheri.cap.tag.get(ptr addrspace(200) [[INPUT]]), !nosanitize [[META5:![0-9]+]]
 // HYBRID-TRAP-NEXT:    [[TAG_POST:%.*]] = call i1 @llvm.cheri.cap.tag.get(ptr addrspace(200) [[ADD_PTR]]), !nosanitize [[META5]]
 // HYBRID-TRAP-NEXT:    [[TMP0:%.*]] = icmp eq i1 [[TAG_PRE]], [[TAG_POST]], !nosanitize [[META5]]
@@ -44,7 +44,7 @@
 // PURECAP-RUNTIME-LABEL: define {{[^@]+}}@maybe_unrepresentable
 // PURECAP-RUNTIME-SAME: (ptr addrspace(200) noundef [[INPUT:%.*]], i64 noundef [[INDEX:%.*]]) addrspace(200) #[[ATTR0:[0-9]+]] {
 // PURECAP-RUNTIME-NEXT:  entry:
-// PURECAP-RUNTIME-NEXT:    [[ADD_PTR:%.*]] = getelementptr inbounds i32, ptr addrspace(200) [[INPUT]], i64 [[INDEX]]
+// PURECAP-RUNTIME-NEXT:    [[ADD_PTR:%.*]] = getelementptr inbounds [4 x i8], ptr addrspace(200) [[INPUT]], i64 [[INDEX]]
 // PURECAP-RUNTIME-NEXT:    [[TAG_PRE:%.*]] = call addrspace(200) i1 @llvm.cheri.cap.tag.get(ptr addrspace(200) [[INPUT]]), !nosanitize [[META5:![0-9]+]]
 // PURECAP-RUNTIME-NEXT:    [[TAG_POST:%.*]] = call addrspace(200) i1 @llvm.cheri.cap.tag.get(ptr addrspace(200) [[ADD_PTR]]), !nosanitize [[META5]]
 // PURECAP-RUNTIME-NEXT:    [[TMP0:%.*]] = icmp eq i1 [[TAG_PRE]], [[TAG_POST]], !nosanitize [[META5]]
@@ -60,7 +60,7 @@
 // PURECAP-TRAP-LABEL: define {{[^@]+}}@maybe_unrepresentable
 // PURECAP-TRAP-SAME: (ptr addrspace(200) noundef [[INPUT:%.*]], i64 noundef [[INDEX:%.*]]) addrspace(200) #[[ATTR0:[0-9]+]] {
 // PURECAP-TRAP-NEXT:  entry:
-// PURECAP-TRAP-NEXT:    [[ADD_PTR:%.*]] = getelementptr inbounds i32, ptr addrspace(200) [[INPUT]], i64 [[INDEX]]
+// PURECAP-TRAP-NEXT:    [[ADD_PTR:%.*]] = getelementptr inbounds [4 x i8], ptr addrspace(200) [[INPUT]], i64 [[INDEX]]
 // PURECAP-TRAP-NEXT:    [[TAG_PRE:%.*]] = call addrspace(200) i1 @llvm.cheri.cap.tag.get(ptr addrspace(200) [[INPUT]]), !nosanitize [[META5:![0-9]+]]
 // PURECAP-TRAP-NEXT:    [[TAG_POST:%.*]] = call addrspace(200) i1 @llvm.cheri.cap.tag.get(ptr addrspace(200) [[ADD_PTR]]), !nosanitize [[META5]]
 // PURECAP-TRAP-NEXT:    [[TMP0:%.*]] = icmp eq i1 [[TAG_PRE]], [[TAG_POST]], !nosanitize [[META5]]
@@ -494,7 +494,7 @@ int *__capability tag_preserving_cast(int *__capability input) {
 // HYBRID-RUNTIME:       if.then:
 // HYBRID-RUNTIME-NEXT:    br label [[RETURN:%.*]]
 // HYBRID-RUNTIME:       if.else:
-// HYBRID-RUNTIME-NEXT:    [[ADD_PTR:%.*]] = getelementptr inbounds i32, ptr addrspace(200) [[INPUT]], i64 [[INDEX]]
+// HYBRID-RUNTIME-NEXT:    [[ADD_PTR:%.*]] = getelementptr inbounds [4 x i8], ptr addrspace(200) [[INPUT]], i64 [[INDEX]]
 // HYBRID-RUNTIME-NEXT:    [[TAG_PRE:%.*]] = call i1 @llvm.cheri.cap.tag.get(ptr addrspace(200) [[INPUT]]), !nosanitize [[META5]]
 // HYBRID-RUNTIME-NEXT:    [[TAG_POST:%.*]] = call i1 @llvm.cheri.cap.tag.get(ptr addrspace(200) [[ADD_PTR]]), !nosanitize [[META5]]
 // HYBRID-RUNTIME-NEXT:    [[TMP0:%.*]] = icmp eq i1 [[TAG_PRE]], [[TAG_POST]], !nosanitize [[META5]]
@@ -519,7 +519,7 @@ int *__capability tag_preserving_cast(int *__capability input) {
 // HYBRID-TRAP:       if.then:
 // HYBRID-TRAP-NEXT:    br label [[RETURN:%.*]]
 // HYBRID-TRAP:       if.else:
-// HYBRID-TRAP-NEXT:    [[ADD_PTR:%.*]] = getelementptr inbounds i32, ptr addrspace(200) [[INPUT]], i64 [[INDEX]]
+// HYBRID-TRAP-NEXT:    [[ADD_PTR:%.*]] = getelementptr inbounds [4 x i8], ptr addrspace(200) [[INPUT]], i64 [[INDEX]]
 // HYBRID-TRAP-NEXT:    [[TAG_PRE:%.*]] = call i1 @llvm.cheri.cap.tag.get(ptr addrspace(200) [[INPUT]]), !nosanitize [[META5]]
 // HYBRID-TRAP-NEXT:    [[TAG_POST:%.*]] = call i1 @llvm.cheri.cap.tag.get(ptr addrspace(200) [[ADD_PTR]]), !nosanitize [[META5]]
 // HYBRID-TRAP-NEXT:    [[TMP0:%.*]] = icmp eq i1 [[TAG_PRE]], [[TAG_POST]], !nosanitize [[META5]]
@@ -542,7 +542,7 @@ int *__capability tag_preserving_cast(int *__capability input) {
 // PURECAP-RUNTIME:       if.then:
 // PURECAP-RUNTIME-NEXT:    br label [[RETURN:%.*]]
 // PURECAP-RUNTIME:       if.else:
-// PURECAP-RUNTIME-NEXT:    [[ADD_PTR:%.*]] = getelementptr inbounds i32, ptr addrspace(200) [[INPUT]], i64 [[INDEX]]
+// PURECAP-RUNTIME-NEXT:    [[ADD_PTR:%.*]] = getelementptr inbounds [4 x i8], ptr addrspace(200) [[INPUT]], i64 [[INDEX]]
 // PURECAP-RUNTIME-NEXT:    [[TAG_PRE:%.*]] = call addrspace(200) i1 @llvm.cheri.cap.tag.get(ptr addrspace(200) [[INPUT]]), !nosanitize [[META5]]
 // PURECAP-RUNTIME-NEXT:    [[TAG_POST:%.*]] = call addrspace(200) i1 @llvm.cheri.cap.tag.get(ptr addrspace(200) [[ADD_PTR]]), !nosanitize [[META5]]
 // PURECAP-RUNTIME-NEXT:    [[TMP0:%.*]] = icmp eq i1 [[TAG_PRE]], [[TAG_POST]], !nosanitize [[META5]]
@@ -567,7 +567,7 @@ int *__capability tag_preserving_cast(int *__capability input) {
 // PURECAP-TRAP:       if.then:
 // PURECAP-TRAP-NEXT:    br label [[RETURN:%.*]]
 // PURECAP-TRAP:       if.else:
-// PURECAP-TRAP-NEXT:    [[ADD_PTR:%.*]] = getelementptr inbounds i32, ptr addrspace(200) [[INPUT]], i64 [[INDEX]]
+// PURECAP-TRAP-NEXT:    [[ADD_PTR:%.*]] = getelementptr inbounds [4 x i8], ptr addrspace(200) [[INPUT]], i64 [[INDEX]]
 // PURECAP-TRAP-NEXT:    [[TAG_PRE:%.*]] = call addrspace(200) i1 @llvm.cheri.cap.tag.get(ptr addrspace(200) [[INPUT]]), !nosanitize [[META5]]
 // PURECAP-TRAP-NEXT:    [[TAG_POST:%.*]] = call addrspace(200) i1 @llvm.cheri.cap.tag.get(ptr addrspace(200) [[ADD_PTR]]), !nosanitize [[META5]]
 // PURECAP-TRAP-NEXT:    [[TMP0:%.*]] = icmp eq i1 [[TAG_PRE]], [[TAG_POST]], !nosanitize [[META5]]
@@ -598,7 +598,7 @@ int *__capability conditional_add(_Bool cond, int *__capability input, long inde
 // HYBRID-RUNTIME:       cond.true:
 // HYBRID-RUNTIME-NEXT:    br label [[COND_END:%.*]]
 // HYBRID-RUNTIME:       cond.false:
-// HYBRID-RUNTIME-NEXT:    [[ADD_PTR:%.*]] = getelementptr inbounds i32, ptr addrspace(200) [[INPUT]], i64 [[INDEX]]
+// HYBRID-RUNTIME-NEXT:    [[ADD_PTR:%.*]] = getelementptr inbounds [4 x i8], ptr addrspace(200) [[INPUT]], i64 [[INDEX]]
 // HYBRID-RUNTIME-NEXT:    [[TAG_PRE:%.*]] = call i1 @llvm.cheri.cap.tag.get(ptr addrspace(200) [[INPUT]]), !nosanitize [[META5]]
 // HYBRID-RUNTIME-NEXT:    [[TAG_POST:%.*]] = call i1 @llvm.cheri.cap.tag.get(ptr addrspace(200) [[ADD_PTR]]), !nosanitize [[META5]]
 // HYBRID-RUNTIME-NEXT:    [[TMP0:%.*]] = icmp eq i1 [[TAG_PRE]], [[TAG_POST]], !nosanitize [[META5]]
@@ -623,7 +623,7 @@ int *__capability conditional_add(_Bool cond, int *__capability input, long inde
 // HYBRID-TRAP:       cond.true:
 // HYBRID-TRAP-NEXT:    br label [[COND_END:%.*]]
 // HYBRID-TRAP:       cond.false:
-// HYBRID-TRAP-NEXT:    [[ADD_PTR:%.*]] = getelementptr inbounds i32, ptr addrspace(200) [[INPUT]], i64 [[INDEX]]
+// HYBRID-TRAP-NEXT:    [[ADD_PTR:%.*]] = getelementptr inbounds [4 x i8], ptr addrspace(200) [[INPUT]], i64 [[INDEX]]
 // HYBRID-TRAP-NEXT:    [[TAG_PRE:%.*]] = call i1 @llvm.cheri.cap.tag.get(ptr addrspace(200) [[INPUT]]), !nosanitize [[META5]]
 // HYBRID-TRAP-NEXT:    [[TAG_POST:%.*]] = call i1 @llvm.cheri.cap.tag.get(ptr addrspace(200) [[ADD_PTR]]), !nosanitize [[META5]]
 // HYBRID-TRAP-NEXT:    [[TMP0:%.*]] = icmp eq i1 [[TAG_PRE]], [[TAG_POST]], !nosanitize [[META5]]
@@ -646,7 +646,7 @@ int *__capability conditional_add(_Bool cond, int *__capability input, long inde
 // PURECAP-RUNTIME:       cond.true:
 // PURECAP-RUNTIME-NEXT:    br label [[COND_END:%.*]]
 // PURECAP-RUNTIME:       cond.false:
-// PURECAP-RUNTIME-NEXT:    [[ADD_PTR:%.*]] = getelementptr inbounds i32, ptr addrspace(200) [[INPUT]], i64 [[INDEX]]
+// PURECAP-RUNTIME-NEXT:    [[ADD_PTR:%.*]] = getelementptr inbounds [4 x i8], ptr addrspace(200) [[INPUT]], i64 [[INDEX]]
 // PURECAP-RUNTIME-NEXT:    [[TAG_PRE:%.*]] = call addrspace(200) i1 @llvm.cheri.cap.tag.get(ptr addrspace(200) [[INPUT]]), !nosanitize [[META5]]
 // PURECAP-RUNTIME-NEXT:    [[TAG_POST:%.*]] = call addrspace(200) i1 @llvm.cheri.cap.tag.get(ptr addrspace(200) [[ADD_PTR]]), !nosanitize [[META5]]
 // PURECAP-RUNTIME-NEXT:    [[TMP0:%.*]] = icmp eq i1 [[TAG_PRE]], [[TAG_POST]], !nosanitize [[META5]]
@@ -671,7 +671,7 @@ int *__capability conditional_add(_Bool cond, int *__capability input, long inde
 // PURECAP-TRAP:       cond.true:
 // PURECAP-TRAP-NEXT:    br label [[COND_END:%.*]]
 // PURECAP-TRAP:       cond.false:
-// PURECAP-TRAP-NEXT:    [[ADD_PTR:%.*]] = getelementptr inbounds i32, ptr addrspace(200) [[INPUT]], i64 [[INDEX]]
+// PURECAP-TRAP-NEXT:    [[ADD_PTR:%.*]] = getelementptr inbounds [4 x i8], ptr addrspace(200) [[INPUT]], i64 [[INDEX]]
 // PURECAP-TRAP-NEXT:    [[TAG_PRE:%.*]] = call addrspace(200) i1 @llvm.cheri.cap.tag.get(ptr addrspace(200) [[INPUT]]), !nosanitize [[META5]]
 // PURECAP-TRAP-NEXT:    [[TAG_POST:%.*]] = call addrspace(200) i1 @llvm.cheri.cap.tag.get(ptr addrspace(200) [[ADD_PTR]]), !nosanitize [[META5]]
 // PURECAP-TRAP-NEXT:    [[TMP0:%.*]] = icmp eq i1 [[TAG_PRE]], [[TAG_POST]], !nosanitize [[META5]]

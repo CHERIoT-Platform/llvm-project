@@ -494,6 +494,7 @@ using TargetRegisterClass = MCRegisterClass;
 
     // Lower Operand specifics
     SDValue lowerADDRSPACECAST(SDValue Op, SelectionDAG &DAG) const;
+    SDValue lowerR5900FPCmp(SDValue Op, SelectionDAG &DAG) const;
     SDValue lowerBRCOND(SDValue Op, SelectionDAG &DAG) const;
     SDValue lowerConstantPool(SDValue Op, SelectionDAG &DAG) const;
     SDValue lowerGlobalAddress(SDValue Op, SelectionDAG &DAG) const;

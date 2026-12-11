@@ -25,7 +25,7 @@
 ; CHECK-NEXT: DW_TAG_subprogram
 ; CHECK-NEXT:                 DW_AT_low_pc	(0x0000000000000000)
 ; CHECK-NEXT:                 DW_AT_high_pc	(0x00000000000000{{.+}})
-; CHECK-NEXT:                 DW_AT_frame_base	(DW_OP_reg2 X2)
+; CHECK-NEXT:                 DW_AT_frame_base	(DW_OP_call_frame_cfa, DW_OP_consts -80, DW_OP_plus)
 ; CHECK-NEXT:                 DW_AT_name	("foo")
 ; CHECK-NEXT:                 DW_AT_decl_file	("/src/test/CodeGen/cheri/cheri-debug-info.c")
 ; CHECK-NEXT:                 DW_AT_decl_line	(20)

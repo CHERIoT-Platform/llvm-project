@@ -16,6 +16,7 @@
 #include "llvm/ADT/ArrayRef.h"
 #include "llvm/ADT/DenseMap.h"
 #include "llvm/ADT/DenseMapInfo.h"
+#include "llvm/ADT/STLFunctionalExtras.h"
 #include "llvm/ADT/Uniformity.h"
 #include "llvm/CodeGen/MIRFormatter.h"
 #include "llvm/CodeGen/MachineBasicBlock.h"
@@ -49,7 +50,6 @@ class MachineCycleInfo;
 class MachineLoop;
 class MachineLoopInfo;
 class MachineMemOperand;
-class MachineModuleInfo;
 class MachineRegisterInfo;
 class MCAsmInfo;
 class MCInst;
@@ -2301,7 +2301,6 @@ public:
   /// number of times the instruction sequence must be repeated.
   virtual std::optional<std::unique_ptr<outliner::OutlinedFunction>>
   getOutliningCandidateInfo(
-      const MachineModuleInfo &MMI,
       std::vector<outliner::Candidate> &RepeatedSequenceLocs,
       unsigned MinRepeats) const {
     llvm_unreachable(
@@ -2325,7 +2324,7 @@ public:
 protected:
   /// Target-dependent implementation for getOutliningTypeImpl.
   virtual outliner::InstrType
-  getOutliningTypeImpl(const MachineModuleInfo &MMI,
+  getOutliningTypeImpl(function_ref<MachineFunction *(const Function &)> GetMF,
                        MachineBasicBlock::iterator &MIT, unsigned Flags) const {
     llvm_unreachable(
         "Target didn't implement TargetInstrInfo::getOutliningTypeImpl!");
@@ -2334,9 +2333,9 @@ protected:
 public:
   /// Returns how or if \p MIT should be outlined. \p Flags is the
   /// target-specific information returned by isMBBSafeToOutlineFrom.
-  outliner::InstrType getOutliningType(const MachineModuleInfo &MMI,
-                                       MachineBasicBlock::iterator &MIT,
-                                       unsigned Flags) const;
+  outliner::InstrType
+  getOutliningType(function_ref<MachineFunction *(const Function &)> GetMF,
+                   MachineBasicBlock::iterator &MIT, unsigned Flags) const;
 
   /// Optional target hook that returns true if \p MBB is safe to outline from,
   /// and returns any target-specific information in \p Flags.
@@ -2449,6 +2448,14 @@ public:
   virtual unsigned getTailMergeSize(const MachineFunction &MF) const {
     return 3;
   }
+
+  /// Partition blocks into groups whose tails may be shared. Unlisted blocks
+  /// belong to group zero and may share tails with other blocks in group zero.
+  /// Group assignments must remain valid as tails are shared, including when a
+  /// block is split and both pieces inherit its group.
+  virtual void getTailMergeBlockGroups(
+      const MachineFunction &MF,
+      DenseMap<const MachineBasicBlock *, unsigned> &Groups) const {}
 
   /// Returns the callee operand from the given \p MI.
   virtual const MachineOperand &getCalleeOperand(const MachineInstr &MI) const {

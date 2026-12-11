@@ -7,7 +7,7 @@
 // CHECK-NEXT:    [[TAB_ADDR:%.*]] = alloca ptr addrspace(200), align 16
 // CHECK-NEXT:    store ptr addrspace(200) [[TAB]], ptr [[TAB_ADDR]], align 16
 // CHECK-NEXT:    [[TMP0:%.*]] = load ptr addrspace(200), ptr [[TAB_ADDR]], align 16
-// CHECK-NEXT:    [[ARRAYIDX:%.*]] = getelementptr inbounds i32, ptr addrspace(200) [[TMP0]], i64 2
+// CHECK-NEXT:    [[ARRAYIDX:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[TMP0]], i64 8
 // CHECK-NEXT:    [[ARRAYIDX_ASCAST:%.*]] = addrspacecast ptr addrspace(200) [[ARRAYIDX]] to ptr
 // CHECK-NEXT:    ret ptr [[ARRAYIDX_ASCAST]]
 //

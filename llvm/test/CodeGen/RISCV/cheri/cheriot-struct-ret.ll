@@ -623,7 +623,7 @@ for.cond.cleanup:                                 ; preds = %for.cond.for.cond.c
 ; Function Attrs: mustprogress nofree noinline norecurse nosync nounwind willreturn memory(readwrite, inaccessiblemem: none)
 define dso_local cheriot_compartmentcalleecc %struct.TwoPointers @_Z8ChgPtrs4iiiii11TwoPointers(i32 noundef %n0, i32 noundef %n1, i32 noundef %n2, i32 noundef %n3, i32 noundef %n4, ptr addrspace(200) %x.coerce0, ptr addrspace(200) %x.coerce1) local_unnamed_addr addrspace(200) #1 {
 ;; CHECK: _Z8ChgPtrs4iiiii11TwoPointers:          # @_Z8ChgPtrs4iiiii11TwoPointers
-;; CHECK:     mv	s1, a1
+;; CHECK:     mv	s1, a4
 ;; CHECK:     mv	s0, a0
 ;; CHECK:     ct.clc	a0, 0(t0)
 ;; CHECK:     ct.csc	a0, 32(sp)                    # 8-byte Folded Spill
@@ -680,7 +680,7 @@ entry:
 define dso_local cheriot_compartmentcalleecc %struct.ParentPtr @_Z13ChgParentPtr4iiiii9ParentPtr(i32 noundef %n0, i32 noundef %n1, i32 noundef %n2, i32 noundef %n3, i32 noundef %n4, ptr addrspace(200) %x.coerce0, %struct.InnerPtr %x.coerce1) local_unnamed_addr addrspace(200) #1 {
 
 ;; CHECK:  _Z13ChgParentPtr4iiiii9ParentPtr:       # @_Z13ChgParentPtr4iiiii9ParentPtr
-;; CHECK:  	mv	s1, a1
+;; CHECK:  	mv	s1, a4
 ;; CHECK:  	mv	s0, a0
 ;; CHECK:  	ct.clc	a0, 0(t0)
 ;; CHECK:  	ct.csc	a0, 32(sp)                    # 8-byte Folded Spill

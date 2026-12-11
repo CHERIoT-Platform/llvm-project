@@ -655,6 +655,10 @@ def VectorElements : UnaryExprOrTypeTrait {
   let KeyFlags = [KEYALL];
 }
 
+def MangledName : UnaryTrait {
+  let Spelling = "__builtin_mangled_name";
+}
+
 // TODO: it would be more useful to have a general "has attribute foo" trait
 // This trait is useful to check containerof() uses
 def MarkedNoSubobjectBounds : UnaryTrait {

@@ -58,9 +58,9 @@ void do_stuff_untyped(void *);
 // AGGRESSIVE-OR-LESS-NEXT:    [[S_ADDR:%.*]] = alloca ptr addrspace(200), align 16, addrspace(200)
 // AGGRESSIVE-OR-LESS-NEXT:    store ptr addrspace(200) [[S:%.*]], ptr addrspace(200) [[S_ADDR]], align 16
 // AGGRESSIVE-OR-LESS-NEXT:    [[TMP0:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[S_ADDR]], align 16
-// AGGRESSIVE-OR-LESS-NEXT:    [[VALUES:%.*]] = getelementptr inbounds nuw [[STRUCT_WITHLEN2ARRAY:%.*]], ptr addrspace(200) [[TMP0]], i32 0, i32 1
-// AGGRESSIVE-OR-LESS-NEXT:    [[TMP1:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES]], i64 12)
-// AGGRESSIVE-OR-LESS-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[TMP1]])
+// AGGRESSIVE-OR-LESS-NEXT:    [[VALUES:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[TMP0]], i64 4
+// AGGRESSIVE-OR-LESS-NEXT:    [[ADDRESS_WITH_BOUNDS:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES]], i64 12)
+// AGGRESSIVE-OR-LESS-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[ADDRESS_WITH_BOUNDS]])
 // AGGRESSIVE-OR-LESS-NEXT:    ret void
 //
 // VERY-AGGRESSIVE-LABEL: @test_len2_array_1(
@@ -68,9 +68,9 @@ void do_stuff_untyped(void *);
 // VERY-AGGRESSIVE-NEXT:    [[S_ADDR:%.*]] = alloca ptr addrspace(200), align 16, addrspace(200)
 // VERY-AGGRESSIVE-NEXT:    store ptr addrspace(200) [[S:%.*]], ptr addrspace(200) [[S_ADDR]], align 16
 // VERY-AGGRESSIVE-NEXT:    [[TMP0:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[S_ADDR]], align 16
-// VERY-AGGRESSIVE-NEXT:    [[VALUES:%.*]] = getelementptr inbounds nuw [[STRUCT_WITHLEN2ARRAY:%.*]], ptr addrspace(200) [[TMP0]], i32 0, i32 1
-// VERY-AGGRESSIVE-NEXT:    [[TMP1:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES]], i64 12)
-// VERY-AGGRESSIVE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[TMP1]])
+// VERY-AGGRESSIVE-NEXT:    [[VALUES:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[TMP0]], i64 4
+// VERY-AGGRESSIVE-NEXT:    [[ADDRESS_WITH_BOUNDS:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES]], i64 12)
+// VERY-AGGRESSIVE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[ADDRESS_WITH_BOUNDS]])
 // VERY-AGGRESSIVE-NEXT:    ret void
 //
 void test_len2_array_1(struct WithLen2Array *s) {
@@ -85,35 +85,35 @@ void test_len2_array_1(struct WithLen2Array *s) {
 // SUBOBJECT-SAFE-NEXT:    [[S_ADDR:%.*]] = alloca ptr addrspace(200), align 16, addrspace(200)
 // SUBOBJECT-SAFE-NEXT:    store ptr addrspace(200) [[S:%.*]], ptr addrspace(200) [[S_ADDR]], align 16
 // SUBOBJECT-SAFE-NEXT:    [[TMP0:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[S_ADDR]], align 16
-// SUBOBJECT-SAFE-NEXT:    [[VALUES:%.*]] = getelementptr inbounds nuw [[STRUCT_WITHLEN2ARRAY:%.*]], ptr addrspace(200) [[TMP0]], i32 0, i32 1
-// SUBOBJECT-SAFE-NEXT:    [[TMP1:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES]], i64 12)
-// SUBOBJECT-SAFE-NEXT:    [[TMP2:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[TMP1]], i64 12)
-// SUBOBJECT-SAFE-NEXT:    [[ARRAYIDX:%.*]] = getelementptr inbounds [3 x %struct.Foo], ptr addrspace(200) [[TMP2]], i64 0, i64 0
+// SUBOBJECT-SAFE-NEXT:    [[VALUES:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[TMP0]], i64 4
+// SUBOBJECT-SAFE-NEXT:    [[ADDRESS_WITH_BOUNDS:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES]], i64 12)
+// SUBOBJECT-SAFE-NEXT:    [[SUBSCRIPT_WITH_BOUNDS:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ADDRESS_WITH_BOUNDS]], i64 12)
+// SUBOBJECT-SAFE-NEXT:    [[ARRAYIDX:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[SUBSCRIPT_WITH_BOUNDS]], i64 0
 // SUBOBJECT-SAFE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[ARRAYIDX]])
-// SUBOBJECT-SAFE-NEXT:    [[TMP3:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[S_ADDR]], align 16
-// SUBOBJECT-SAFE-NEXT:    [[VALUES1:%.*]] = getelementptr inbounds nuw [[STRUCT_WITHLEN2ARRAY]], ptr addrspace(200) [[TMP3]], i32 0, i32 1
-// SUBOBJECT-SAFE-NEXT:    [[TMP4:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES1]], i64 12)
-// SUBOBJECT-SAFE-NEXT:    [[TMP5:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[TMP4]], i64 12)
-// SUBOBJECT-SAFE-NEXT:    [[ARRAYIDX2:%.*]] = getelementptr inbounds [3 x %struct.Foo], ptr addrspace(200) [[TMP5]], i64 0, i64 1
-// SUBOBJECT-SAFE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[ARRAYIDX2]])
-// SUBOBJECT-SAFE-NEXT:    [[TMP6:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[S_ADDR]], align 16
-// SUBOBJECT-SAFE-NEXT:    [[VALUES3:%.*]] = getelementptr inbounds nuw [[STRUCT_WITHLEN2ARRAY]], ptr addrspace(200) [[TMP6]], i32 0, i32 1
-// SUBOBJECT-SAFE-NEXT:    [[TMP7:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES3]], i64 12)
-// SUBOBJECT-SAFE-NEXT:    [[TMP8:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[TMP7]], i64 12)
-// SUBOBJECT-SAFE-NEXT:    [[ARRAYIDX4:%.*]] = getelementptr inbounds [3 x %struct.Foo], ptr addrspace(200) [[TMP8]], i64 0, i64 2
+// SUBOBJECT-SAFE-NEXT:    [[TMP1:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[S_ADDR]], align 16
+// SUBOBJECT-SAFE-NEXT:    [[VALUES1:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[TMP1]], i64 4
+// SUBOBJECT-SAFE-NEXT:    [[ADDRESS_WITH_BOUNDS2:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES1]], i64 12)
+// SUBOBJECT-SAFE-NEXT:    [[SUBSCRIPT_WITH_BOUNDS3:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ADDRESS_WITH_BOUNDS2]], i64 12)
+// SUBOBJECT-SAFE-NEXT:    [[ARRAYIDX4:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[SUBSCRIPT_WITH_BOUNDS3]], i64 4
 // SUBOBJECT-SAFE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[ARRAYIDX4]])
-// SUBOBJECT-SAFE-NEXT:    [[TMP9:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[S_ADDR]], align 16
-// SUBOBJECT-SAFE-NEXT:    [[VALUES5:%.*]] = getelementptr inbounds nuw [[STRUCT_WITHLEN2ARRAY]], ptr addrspace(200) [[TMP9]], i32 0, i32 1
-// SUBOBJECT-SAFE-NEXT:    [[TMP10:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES5]], i64 12)
-// SUBOBJECT-SAFE-NEXT:    [[TMP11:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[TMP10]], i64 12)
-// SUBOBJECT-SAFE-NEXT:    [[ARRAYIDX6:%.*]] = getelementptr inbounds [3 x %struct.Foo], ptr addrspace(200) [[TMP11]], i64 0, i64 3
-// SUBOBJECT-SAFE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[ARRAYIDX6]])
-// SUBOBJECT-SAFE-NEXT:    [[TMP12:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[S_ADDR]], align 16
-// SUBOBJECT-SAFE-NEXT:    [[VALUES7:%.*]] = getelementptr inbounds nuw [[STRUCT_WITHLEN2ARRAY]], ptr addrspace(200) [[TMP12]], i32 0, i32 1
-// SUBOBJECT-SAFE-NEXT:    [[TMP13:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES7]], i64 12)
-// SUBOBJECT-SAFE-NEXT:    [[TMP14:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[TMP13]], i64 12)
-// SUBOBJECT-SAFE-NEXT:    [[ARRAYIDX8:%.*]] = getelementptr inbounds [3 x %struct.Foo], ptr addrspace(200) [[TMP14]], i64 0, i64 4
+// SUBOBJECT-SAFE-NEXT:    [[TMP2:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[S_ADDR]], align 16
+// SUBOBJECT-SAFE-NEXT:    [[VALUES5:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[TMP2]], i64 4
+// SUBOBJECT-SAFE-NEXT:    [[ADDRESS_WITH_BOUNDS6:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES5]], i64 12)
+// SUBOBJECT-SAFE-NEXT:    [[SUBSCRIPT_WITH_BOUNDS7:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ADDRESS_WITH_BOUNDS6]], i64 12)
+// SUBOBJECT-SAFE-NEXT:    [[ARRAYIDX8:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[SUBSCRIPT_WITH_BOUNDS7]], i64 8
 // SUBOBJECT-SAFE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[ARRAYIDX8]])
+// SUBOBJECT-SAFE-NEXT:    [[TMP3:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[S_ADDR]], align 16
+// SUBOBJECT-SAFE-NEXT:    [[VALUES9:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[TMP3]], i64 4
+// SUBOBJECT-SAFE-NEXT:    [[ADDRESS_WITH_BOUNDS10:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES9]], i64 12)
+// SUBOBJECT-SAFE-NEXT:    [[SUBSCRIPT_WITH_BOUNDS11:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ADDRESS_WITH_BOUNDS10]], i64 12)
+// SUBOBJECT-SAFE-NEXT:    [[ARRAYIDX12:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[SUBSCRIPT_WITH_BOUNDS11]], i64 12
+// SUBOBJECT-SAFE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[ARRAYIDX12]])
+// SUBOBJECT-SAFE-NEXT:    [[TMP4:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[S_ADDR]], align 16
+// SUBOBJECT-SAFE-NEXT:    [[VALUES13:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[TMP4]], i64 4
+// SUBOBJECT-SAFE-NEXT:    [[ADDRESS_WITH_BOUNDS14:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES13]], i64 12)
+// SUBOBJECT-SAFE-NEXT:    [[SUBSCRIPT_WITH_BOUNDS15:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ADDRESS_WITH_BOUNDS14]], i64 12)
+// SUBOBJECT-SAFE-NEXT:    [[ARRAYIDX16:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[SUBSCRIPT_WITH_BOUNDS15]], i64 16
+// SUBOBJECT-SAFE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[ARRAYIDX16]])
 // SUBOBJECT-SAFE-NEXT:    ret void
 //
 // AGGRESSIVE-LABEL: @test_len2_array_2(
@@ -121,35 +121,35 @@ void test_len2_array_1(struct WithLen2Array *s) {
 // AGGRESSIVE-NEXT:    [[S_ADDR:%.*]] = alloca ptr addrspace(200), align 16, addrspace(200)
 // AGGRESSIVE-NEXT:    store ptr addrspace(200) [[S:%.*]], ptr addrspace(200) [[S_ADDR]], align 16
 // AGGRESSIVE-NEXT:    [[TMP0:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[S_ADDR]], align 16
-// AGGRESSIVE-NEXT:    [[VALUES:%.*]] = getelementptr inbounds nuw [[STRUCT_WITHLEN2ARRAY:%.*]], ptr addrspace(200) [[TMP0]], i32 0, i32 1
-// AGGRESSIVE-NEXT:    [[TMP1:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES]], i64 12)
-// AGGRESSIVE-NEXT:    [[TMP2:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[TMP1]], i64 12)
-// AGGRESSIVE-NEXT:    [[ARRAYIDX:%.*]] = getelementptr inbounds [3 x %struct.Foo], ptr addrspace(200) [[TMP2]], i64 0, i64 0
+// AGGRESSIVE-NEXT:    [[VALUES:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[TMP0]], i64 4
+// AGGRESSIVE-NEXT:    [[ADDRESS_WITH_BOUNDS:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES]], i64 12)
+// AGGRESSIVE-NEXT:    [[SUBSCRIPT_WITH_BOUNDS:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ADDRESS_WITH_BOUNDS]], i64 12)
+// AGGRESSIVE-NEXT:    [[ARRAYIDX:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[SUBSCRIPT_WITH_BOUNDS]], i64 0
 // AGGRESSIVE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[ARRAYIDX]])
-// AGGRESSIVE-NEXT:    [[TMP3:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[S_ADDR]], align 16
-// AGGRESSIVE-NEXT:    [[VALUES1:%.*]] = getelementptr inbounds nuw [[STRUCT_WITHLEN2ARRAY]], ptr addrspace(200) [[TMP3]], i32 0, i32 1
-// AGGRESSIVE-NEXT:    [[TMP4:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES1]], i64 12)
-// AGGRESSIVE-NEXT:    [[ARRAYIDX2:%.*]] = getelementptr inbounds [3 x %struct.Foo], ptr addrspace(200) [[TMP4]], i64 0, i64 1
-// AGGRESSIVE-NEXT:    [[TMP5:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ARRAYIDX2]], i64 4)
-// AGGRESSIVE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[TMP5]])
-// AGGRESSIVE-NEXT:    [[TMP6:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[S_ADDR]], align 16
-// AGGRESSIVE-NEXT:    [[VALUES3:%.*]] = getelementptr inbounds nuw [[STRUCT_WITHLEN2ARRAY]], ptr addrspace(200) [[TMP6]], i32 0, i32 1
-// AGGRESSIVE-NEXT:    [[TMP7:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES3]], i64 12)
-// AGGRESSIVE-NEXT:    [[TMP8:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[TMP7]], i64 12)
-// AGGRESSIVE-NEXT:    [[ARRAYIDX4:%.*]] = getelementptr inbounds [3 x %struct.Foo], ptr addrspace(200) [[TMP8]], i64 0, i64 2
-// AGGRESSIVE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[ARRAYIDX4]])
-// AGGRESSIVE-NEXT:    [[TMP9:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[S_ADDR]], align 16
-// AGGRESSIVE-NEXT:    [[VALUES5:%.*]] = getelementptr inbounds nuw [[STRUCT_WITHLEN2ARRAY]], ptr addrspace(200) [[TMP9]], i32 0, i32 1
-// AGGRESSIVE-NEXT:    [[TMP10:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES5]], i64 12)
-// AGGRESSIVE-NEXT:    [[TMP11:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[TMP10]], i64 12)
-// AGGRESSIVE-NEXT:    [[ARRAYIDX6:%.*]] = getelementptr inbounds [3 x %struct.Foo], ptr addrspace(200) [[TMP11]], i64 0, i64 3
-// AGGRESSIVE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[ARRAYIDX6]])
-// AGGRESSIVE-NEXT:    [[TMP12:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[S_ADDR]], align 16
-// AGGRESSIVE-NEXT:    [[VALUES7:%.*]] = getelementptr inbounds nuw [[STRUCT_WITHLEN2ARRAY]], ptr addrspace(200) [[TMP12]], i32 0, i32 1
-// AGGRESSIVE-NEXT:    [[TMP13:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES7]], i64 12)
-// AGGRESSIVE-NEXT:    [[TMP14:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[TMP13]], i64 12)
-// AGGRESSIVE-NEXT:    [[ARRAYIDX8:%.*]] = getelementptr inbounds [3 x %struct.Foo], ptr addrspace(200) [[TMP14]], i64 0, i64 4
+// AGGRESSIVE-NEXT:    [[TMP1:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[S_ADDR]], align 16
+// AGGRESSIVE-NEXT:    [[VALUES1:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[TMP1]], i64 4
+// AGGRESSIVE-NEXT:    [[SUBSCRIPT_WITH_BOUNDS2:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES1]], i64 12)
+// AGGRESSIVE-NEXT:    [[ARRAYIDX3:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[SUBSCRIPT_WITH_BOUNDS2]], i64 4
+// AGGRESSIVE-NEXT:    [[ADDRESS_WITH_BOUNDS4:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ARRAYIDX3]], i64 4)
+// AGGRESSIVE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[ADDRESS_WITH_BOUNDS4]])
+// AGGRESSIVE-NEXT:    [[TMP2:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[S_ADDR]], align 16
+// AGGRESSIVE-NEXT:    [[VALUES5:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[TMP2]], i64 4
+// AGGRESSIVE-NEXT:    [[ADDRESS_WITH_BOUNDS6:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES5]], i64 12)
+// AGGRESSIVE-NEXT:    [[SUBSCRIPT_WITH_BOUNDS7:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ADDRESS_WITH_BOUNDS6]], i64 12)
+// AGGRESSIVE-NEXT:    [[ARRAYIDX8:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[SUBSCRIPT_WITH_BOUNDS7]], i64 8
 // AGGRESSIVE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[ARRAYIDX8]])
+// AGGRESSIVE-NEXT:    [[TMP3:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[S_ADDR]], align 16
+// AGGRESSIVE-NEXT:    [[VALUES9:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[TMP3]], i64 4
+// AGGRESSIVE-NEXT:    [[ADDRESS_WITH_BOUNDS10:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES9]], i64 12)
+// AGGRESSIVE-NEXT:    [[SUBSCRIPT_WITH_BOUNDS11:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ADDRESS_WITH_BOUNDS10]], i64 12)
+// AGGRESSIVE-NEXT:    [[ARRAYIDX12:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[SUBSCRIPT_WITH_BOUNDS11]], i64 12
+// AGGRESSIVE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[ARRAYIDX12]])
+// AGGRESSIVE-NEXT:    [[TMP4:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[S_ADDR]], align 16
+// AGGRESSIVE-NEXT:    [[VALUES13:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[TMP4]], i64 4
+// AGGRESSIVE-NEXT:    [[ADDRESS_WITH_BOUNDS14:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES13]], i64 12)
+// AGGRESSIVE-NEXT:    [[SUBSCRIPT_WITH_BOUNDS15:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ADDRESS_WITH_BOUNDS14]], i64 12)
+// AGGRESSIVE-NEXT:    [[ARRAYIDX16:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[SUBSCRIPT_WITH_BOUNDS15]], i64 16
+// AGGRESSIVE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[ARRAYIDX16]])
 // AGGRESSIVE-NEXT:    ret void
 //
 // VERY-AGGRESSIVE-LABEL: @test_len2_array_2(
@@ -157,35 +157,35 @@ void test_len2_array_1(struct WithLen2Array *s) {
 // VERY-AGGRESSIVE-NEXT:    [[S_ADDR:%.*]] = alloca ptr addrspace(200), align 16, addrspace(200)
 // VERY-AGGRESSIVE-NEXT:    store ptr addrspace(200) [[S:%.*]], ptr addrspace(200) [[S_ADDR]], align 16
 // VERY-AGGRESSIVE-NEXT:    [[TMP0:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[S_ADDR]], align 16
-// VERY-AGGRESSIVE-NEXT:    [[VALUES:%.*]] = getelementptr inbounds nuw [[STRUCT_WITHLEN2ARRAY:%.*]], ptr addrspace(200) [[TMP0]], i32 0, i32 1
-// VERY-AGGRESSIVE-NEXT:    [[TMP1:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES]], i64 12)
-// VERY-AGGRESSIVE-NEXT:    [[ARRAYIDX:%.*]] = getelementptr inbounds [3 x %struct.Foo], ptr addrspace(200) [[TMP1]], i64 0, i64 0
-// VERY-AGGRESSIVE-NEXT:    [[TMP2:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ARRAYIDX]], i64 4)
-// VERY-AGGRESSIVE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[TMP2]])
+// VERY-AGGRESSIVE-NEXT:    [[VALUES:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[TMP0]], i64 4
+// VERY-AGGRESSIVE-NEXT:    [[SUBSCRIPT_WITH_BOUNDS:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES]], i64 12)
+// VERY-AGGRESSIVE-NEXT:    [[ARRAYIDX:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[SUBSCRIPT_WITH_BOUNDS]], i64 0
+// VERY-AGGRESSIVE-NEXT:    [[ADDRESS_WITH_BOUNDS:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ARRAYIDX]], i64 4)
+// VERY-AGGRESSIVE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[ADDRESS_WITH_BOUNDS]])
+// VERY-AGGRESSIVE-NEXT:    [[TMP1:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[S_ADDR]], align 16
+// VERY-AGGRESSIVE-NEXT:    [[VALUES1:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[TMP1]], i64 4
+// VERY-AGGRESSIVE-NEXT:    [[SUBSCRIPT_WITH_BOUNDS2:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES1]], i64 12)
+// VERY-AGGRESSIVE-NEXT:    [[ARRAYIDX3:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[SUBSCRIPT_WITH_BOUNDS2]], i64 4
+// VERY-AGGRESSIVE-NEXT:    [[ADDRESS_WITH_BOUNDS4:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ARRAYIDX3]], i64 4)
+// VERY-AGGRESSIVE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[ADDRESS_WITH_BOUNDS4]])
+// VERY-AGGRESSIVE-NEXT:    [[TMP2:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[S_ADDR]], align 16
+// VERY-AGGRESSIVE-NEXT:    [[VALUES5:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[TMP2]], i64 4
+// VERY-AGGRESSIVE-NEXT:    [[SUBSCRIPT_WITH_BOUNDS6:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES5]], i64 12)
+// VERY-AGGRESSIVE-NEXT:    [[ARRAYIDX7:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[SUBSCRIPT_WITH_BOUNDS6]], i64 8
+// VERY-AGGRESSIVE-NEXT:    [[ADDRESS_WITH_BOUNDS8:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ARRAYIDX7]], i64 4)
+// VERY-AGGRESSIVE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[ADDRESS_WITH_BOUNDS8]])
 // VERY-AGGRESSIVE-NEXT:    [[TMP3:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[S_ADDR]], align 16
-// VERY-AGGRESSIVE-NEXT:    [[VALUES1:%.*]] = getelementptr inbounds nuw [[STRUCT_WITHLEN2ARRAY]], ptr addrspace(200) [[TMP3]], i32 0, i32 1
-// VERY-AGGRESSIVE-NEXT:    [[TMP4:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES1]], i64 12)
-// VERY-AGGRESSIVE-NEXT:    [[ARRAYIDX2:%.*]] = getelementptr inbounds [3 x %struct.Foo], ptr addrspace(200) [[TMP4]], i64 0, i64 1
-// VERY-AGGRESSIVE-NEXT:    [[TMP5:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ARRAYIDX2]], i64 4)
-// VERY-AGGRESSIVE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[TMP5]])
-// VERY-AGGRESSIVE-NEXT:    [[TMP6:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[S_ADDR]], align 16
-// VERY-AGGRESSIVE-NEXT:    [[VALUES3:%.*]] = getelementptr inbounds nuw [[STRUCT_WITHLEN2ARRAY]], ptr addrspace(200) [[TMP6]], i32 0, i32 1
-// VERY-AGGRESSIVE-NEXT:    [[TMP7:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES3]], i64 12)
-// VERY-AGGRESSIVE-NEXT:    [[ARRAYIDX4:%.*]] = getelementptr inbounds [3 x %struct.Foo], ptr addrspace(200) [[TMP7]], i64 0, i64 2
-// VERY-AGGRESSIVE-NEXT:    [[TMP8:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ARRAYIDX4]], i64 4)
-// VERY-AGGRESSIVE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[TMP8]])
-// VERY-AGGRESSIVE-NEXT:    [[TMP9:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[S_ADDR]], align 16
-// VERY-AGGRESSIVE-NEXT:    [[VALUES5:%.*]] = getelementptr inbounds nuw [[STRUCT_WITHLEN2ARRAY]], ptr addrspace(200) [[TMP9]], i32 0, i32 1
-// VERY-AGGRESSIVE-NEXT:    [[TMP10:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES5]], i64 12)
-// VERY-AGGRESSIVE-NEXT:    [[ARRAYIDX6:%.*]] = getelementptr inbounds [3 x %struct.Foo], ptr addrspace(200) [[TMP10]], i64 0, i64 3
-// VERY-AGGRESSIVE-NEXT:    [[TMP11:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ARRAYIDX6]], i64 4)
-// VERY-AGGRESSIVE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[TMP11]])
-// VERY-AGGRESSIVE-NEXT:    [[TMP12:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[S_ADDR]], align 16
-// VERY-AGGRESSIVE-NEXT:    [[VALUES7:%.*]] = getelementptr inbounds nuw [[STRUCT_WITHLEN2ARRAY]], ptr addrspace(200) [[TMP12]], i32 0, i32 1
-// VERY-AGGRESSIVE-NEXT:    [[TMP13:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES7]], i64 12)
-// VERY-AGGRESSIVE-NEXT:    [[ARRAYIDX8:%.*]] = getelementptr inbounds [3 x %struct.Foo], ptr addrspace(200) [[TMP13]], i64 0, i64 4
-// VERY-AGGRESSIVE-NEXT:    [[TMP14:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ARRAYIDX8]], i64 4)
-// VERY-AGGRESSIVE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[TMP14]])
+// VERY-AGGRESSIVE-NEXT:    [[VALUES9:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[TMP3]], i64 4
+// VERY-AGGRESSIVE-NEXT:    [[SUBSCRIPT_WITH_BOUNDS10:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES9]], i64 12)
+// VERY-AGGRESSIVE-NEXT:    [[ARRAYIDX11:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[SUBSCRIPT_WITH_BOUNDS10]], i64 12
+// VERY-AGGRESSIVE-NEXT:    [[ADDRESS_WITH_BOUNDS12:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ARRAYIDX11]], i64 4)
+// VERY-AGGRESSIVE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[ADDRESS_WITH_BOUNDS12]])
+// VERY-AGGRESSIVE-NEXT:    [[TMP4:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[S_ADDR]], align 16
+// VERY-AGGRESSIVE-NEXT:    [[VALUES13:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[TMP4]], i64 4
+// VERY-AGGRESSIVE-NEXT:    [[SUBSCRIPT_WITH_BOUNDS14:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES13]], i64 12)
+// VERY-AGGRESSIVE-NEXT:    [[ARRAYIDX15:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[SUBSCRIPT_WITH_BOUNDS14]], i64 16
+// VERY-AGGRESSIVE-NEXT:    [[ADDRESS_WITH_BOUNDS16:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ARRAYIDX15]], i64 4)
+// VERY-AGGRESSIVE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[ADDRESS_WITH_BOUNDS16]])
 // VERY-AGGRESSIVE-NEXT:    ret void
 //
 void test_len2_array_2(struct WithLen2Array *s) {
@@ -271,19 +271,19 @@ void test_len2_array_2(struct WithLen2Array *s) {
 // SUBOBJECT-SAFE-NEXT:    br i1 [[CMP]], label [[FOR_BODY:%.*]], label [[FOR_END:%.*]]
 // SUBOBJECT-SAFE:       for.body:
 // SUBOBJECT-SAFE-NEXT:    [[TMP1:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[S_ADDR]], align 16
-// SUBOBJECT-SAFE-NEXT:    [[VALUES:%.*]] = getelementptr inbounds nuw [[STRUCT_WITHLEN2ARRAY:%.*]], ptr addrspace(200) [[TMP1]], i32 0, i32 1
+// SUBOBJECT-SAFE-NEXT:    [[VALUES:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[TMP1]], i64 4
 // SUBOBJECT-SAFE-NEXT:    [[TMP2:%.*]] = load i32, ptr addrspace(200) [[I]], align 4
 // SUBOBJECT-SAFE-NEXT:    [[IDXPROM:%.*]] = sext i32 [[TMP2]] to i64
-// SUBOBJECT-SAFE-NEXT:    [[TMP3:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES]], i64 12)
-// SUBOBJECT-SAFE-NEXT:    [[TMP4:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[TMP3]], i64 12)
-// SUBOBJECT-SAFE-NEXT:    [[ARRAYIDX:%.*]] = getelementptr inbounds [3 x %struct.Foo], ptr addrspace(200) [[TMP4]], i64 0, i64 [[IDXPROM]]
+// SUBOBJECT-SAFE-NEXT:    [[ADDRESS_WITH_BOUNDS:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES]], i64 12)
+// SUBOBJECT-SAFE-NEXT:    [[SUBSCRIPT_WITH_BOUNDS:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ADDRESS_WITH_BOUNDS]], i64 12)
+// SUBOBJECT-SAFE-NEXT:    [[ARRAYIDX:%.*]] = getelementptr inbounds [4 x i8], ptr addrspace(200) [[SUBSCRIPT_WITH_BOUNDS]], i64 [[IDXPROM]]
 // SUBOBJECT-SAFE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[ARRAYIDX]])
 // SUBOBJECT-SAFE-NEXT:    br label [[FOR_INC:%.*]]
 // SUBOBJECT-SAFE:       for.inc:
-// SUBOBJECT-SAFE-NEXT:    [[TMP5:%.*]] = load i32, ptr addrspace(200) [[I]], align 4
-// SUBOBJECT-SAFE-NEXT:    [[INC:%.*]] = add nsw i32 [[TMP5]], 1
+// SUBOBJECT-SAFE-NEXT:    [[TMP3:%.*]] = load i32, ptr addrspace(200) [[I]], align 4
+// SUBOBJECT-SAFE-NEXT:    [[INC:%.*]] = add nsw i32 [[TMP3]], 1
 // SUBOBJECT-SAFE-NEXT:    store i32 [[INC]], ptr addrspace(200) [[I]], align 4
-// SUBOBJECT-SAFE-NEXT:    br label [[FOR_COND]], !llvm.loop [[LOOP2:![0-9]+]]
+// SUBOBJECT-SAFE-NEXT:    br label [[FOR_COND]], !llvm.loop [[LOOP1:![0-9]+]]
 // SUBOBJECT-SAFE:       for.end:
 // SUBOBJECT-SAFE-NEXT:    ret void
 //
@@ -300,19 +300,19 @@ void test_len2_array_2(struct WithLen2Array *s) {
 // AGGRESSIVE-NEXT:    br i1 [[CMP]], label [[FOR_BODY:%.*]], label [[FOR_END:%.*]]
 // AGGRESSIVE:       for.body:
 // AGGRESSIVE-NEXT:    [[TMP1:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[S_ADDR]], align 16
-// AGGRESSIVE-NEXT:    [[VALUES:%.*]] = getelementptr inbounds nuw [[STRUCT_WITHLEN2ARRAY:%.*]], ptr addrspace(200) [[TMP1]], i32 0, i32 1
+// AGGRESSIVE-NEXT:    [[VALUES:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[TMP1]], i64 4
 // AGGRESSIVE-NEXT:    [[TMP2:%.*]] = load i32, ptr addrspace(200) [[I]], align 4
 // AGGRESSIVE-NEXT:    [[IDXPROM:%.*]] = sext i32 [[TMP2]] to i64
-// AGGRESSIVE-NEXT:    [[TMP3:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES]], i64 12)
-// AGGRESSIVE-NEXT:    [[ARRAYIDX:%.*]] = getelementptr inbounds [3 x %struct.Foo], ptr addrspace(200) [[TMP3]], i64 0, i64 [[IDXPROM]]
-// AGGRESSIVE-NEXT:    [[TMP4:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ARRAYIDX]], i64 4)
-// AGGRESSIVE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[TMP4]])
+// AGGRESSIVE-NEXT:    [[SUBSCRIPT_WITH_BOUNDS:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES]], i64 12)
+// AGGRESSIVE-NEXT:    [[ARRAYIDX:%.*]] = getelementptr inbounds [4 x i8], ptr addrspace(200) [[SUBSCRIPT_WITH_BOUNDS]], i64 [[IDXPROM]]
+// AGGRESSIVE-NEXT:    [[ADDRESS_WITH_BOUNDS:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ARRAYIDX]], i64 4)
+// AGGRESSIVE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[ADDRESS_WITH_BOUNDS]])
 // AGGRESSIVE-NEXT:    br label [[FOR_INC:%.*]]
 // AGGRESSIVE:       for.inc:
-// AGGRESSIVE-NEXT:    [[TMP5:%.*]] = load i32, ptr addrspace(200) [[I]], align 4
-// AGGRESSIVE-NEXT:    [[INC:%.*]] = add nsw i32 [[TMP5]], 1
+// AGGRESSIVE-NEXT:    [[TMP3:%.*]] = load i32, ptr addrspace(200) [[I]], align 4
+// AGGRESSIVE-NEXT:    [[INC:%.*]] = add nsw i32 [[TMP3]], 1
 // AGGRESSIVE-NEXT:    store i32 [[INC]], ptr addrspace(200) [[I]], align 4
-// AGGRESSIVE-NEXT:    br label [[FOR_COND]], !llvm.loop [[LOOP2:![0-9]+]]
+// AGGRESSIVE-NEXT:    br label [[FOR_COND]], !llvm.loop [[LOOP1:![0-9]+]]
 // AGGRESSIVE:       for.end:
 // AGGRESSIVE-NEXT:    ret void
 //
@@ -329,19 +329,19 @@ void test_len2_array_2(struct WithLen2Array *s) {
 // VERY-AGGRESSIVE-NEXT:    br i1 [[CMP]], label [[FOR_BODY:%.*]], label [[FOR_END:%.*]]
 // VERY-AGGRESSIVE:       for.body:
 // VERY-AGGRESSIVE-NEXT:    [[TMP1:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[S_ADDR]], align 16
-// VERY-AGGRESSIVE-NEXT:    [[VALUES:%.*]] = getelementptr inbounds nuw [[STRUCT_WITHLEN2ARRAY:%.*]], ptr addrspace(200) [[TMP1]], i32 0, i32 1
+// VERY-AGGRESSIVE-NEXT:    [[VALUES:%.*]] = getelementptr inbounds nuw i8, ptr addrspace(200) [[TMP1]], i64 4
 // VERY-AGGRESSIVE-NEXT:    [[TMP2:%.*]] = load i32, ptr addrspace(200) [[I]], align 4
 // VERY-AGGRESSIVE-NEXT:    [[IDXPROM:%.*]] = sext i32 [[TMP2]] to i64
-// VERY-AGGRESSIVE-NEXT:    [[TMP3:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES]], i64 12)
-// VERY-AGGRESSIVE-NEXT:    [[ARRAYIDX:%.*]] = getelementptr inbounds [3 x %struct.Foo], ptr addrspace(200) [[TMP3]], i64 0, i64 [[IDXPROM]]
-// VERY-AGGRESSIVE-NEXT:    [[TMP4:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ARRAYIDX]], i64 4)
-// VERY-AGGRESSIVE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[TMP4]])
+// VERY-AGGRESSIVE-NEXT:    [[SUBSCRIPT_WITH_BOUNDS:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[VALUES]], i64 12)
+// VERY-AGGRESSIVE-NEXT:    [[ARRAYIDX:%.*]] = getelementptr inbounds [4 x i8], ptr addrspace(200) [[SUBSCRIPT_WITH_BOUNDS]], i64 [[IDXPROM]]
+// VERY-AGGRESSIVE-NEXT:    [[ADDRESS_WITH_BOUNDS:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ARRAYIDX]], i64 4)
+// VERY-AGGRESSIVE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[ADDRESS_WITH_BOUNDS]])
 // VERY-AGGRESSIVE-NEXT:    br label [[FOR_INC:%.*]]
 // VERY-AGGRESSIVE:       for.inc:
-// VERY-AGGRESSIVE-NEXT:    [[TMP5:%.*]] = load i32, ptr addrspace(200) [[I]], align 4
-// VERY-AGGRESSIVE-NEXT:    [[INC:%.*]] = add nsw i32 [[TMP5]], 1
+// VERY-AGGRESSIVE-NEXT:    [[TMP3:%.*]] = load i32, ptr addrspace(200) [[I]], align 4
+// VERY-AGGRESSIVE-NEXT:    [[INC:%.*]] = add nsw i32 [[TMP3]], 1
 // VERY-AGGRESSIVE-NEXT:    store i32 [[INC]], ptr addrspace(200) [[I]], align 4
-// VERY-AGGRESSIVE-NEXT:    br label [[FOR_COND]], !llvm.loop [[LOOP2:![0-9]+]]
+// VERY-AGGRESSIVE-NEXT:    br label [[FOR_COND]], !llvm.loop [[LOOP1:![0-9]+]]
 // VERY-AGGRESSIVE:       for.end:
 // VERY-AGGRESSIVE-NEXT:    ret void
 //
@@ -368,7 +368,7 @@ void test_len2_array_3(struct WithLen2Array *s) {
 // AGGRESSIVE-OR-LESS-NEXT:    [[ARRAY_ADDR:%.*]] = alloca ptr addrspace(200), align 16, addrspace(200)
 // AGGRESSIVE-OR-LESS-NEXT:    store ptr addrspace(200) [[ARRAY:%.*]], ptr addrspace(200) [[ARRAY_ADDR]], align 16
 // AGGRESSIVE-OR-LESS-NEXT:    [[TMP0:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[ARRAY_ADDR]], align 16
-// AGGRESSIVE-OR-LESS-NEXT:    [[ARRAYIDX:%.*]] = getelementptr inbounds i32, ptr addrspace(200) [[TMP0]], i64 0
+// AGGRESSIVE-OR-LESS-NEXT:    [[ARRAYIDX:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[TMP0]], i64 0
 // AGGRESSIVE-OR-LESS-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[ARRAYIDX]])
 // AGGRESSIVE-OR-LESS-NEXT:    ret void
 //
@@ -377,9 +377,9 @@ void test_len2_array_3(struct WithLen2Array *s) {
 // VERY-AGGRESSIVE-NEXT:    [[ARRAY_ADDR:%.*]] = alloca ptr addrspace(200), align 16, addrspace(200)
 // VERY-AGGRESSIVE-NEXT:    store ptr addrspace(200) [[ARRAY:%.*]], ptr addrspace(200) [[ARRAY_ADDR]], align 16
 // VERY-AGGRESSIVE-NEXT:    [[TMP0:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[ARRAY_ADDR]], align 16
-// VERY-AGGRESSIVE-NEXT:    [[ARRAYIDX:%.*]] = getelementptr inbounds i32, ptr addrspace(200) [[TMP0]], i64 0
-// VERY-AGGRESSIVE-NEXT:    [[TMP1:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ARRAYIDX]], i64 4)
-// VERY-AGGRESSIVE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[TMP1]])
+// VERY-AGGRESSIVE-NEXT:    [[ARRAYIDX:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[TMP0]], i64 0
+// VERY-AGGRESSIVE-NEXT:    [[ADDRESS_WITH_BOUNDS:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ARRAYIDX]], i64 4)
+// VERY-AGGRESSIVE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[ADDRESS_WITH_BOUNDS]])
 // VERY-AGGRESSIVE-NEXT:    ret void
 //
 void test2(int *array) {
@@ -401,7 +401,7 @@ void test2(int *array) {
 // AGGRESSIVE-OR-LESS-NEXT:    [[ARRAY_PARAM_ADDR:%.*]] = alloca ptr addrspace(200), align 16, addrspace(200)
 // AGGRESSIVE-OR-LESS-NEXT:    store ptr addrspace(200) [[ARRAY_PARAM:%.*]], ptr addrspace(200) [[ARRAY_PARAM_ADDR]], align 16
 // AGGRESSIVE-OR-LESS-NEXT:    [[TMP0:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[ARRAY_PARAM_ADDR]], align 16
-// AGGRESSIVE-OR-LESS-NEXT:    [[ARRAYIDX:%.*]] = getelementptr inbounds i32, ptr addrspace(200) [[TMP0]], i64 0
+// AGGRESSIVE-OR-LESS-NEXT:    [[ARRAYIDX:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[TMP0]], i64 0
 // AGGRESSIVE-OR-LESS-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[ARRAYIDX]])
 // AGGRESSIVE-OR-LESS-NEXT:    [[TMP1:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[ARRAY_PARAM_ADDR]], align 16
 // AGGRESSIVE-OR-LESS-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[TMP1]])
@@ -412,11 +412,11 @@ void test2(int *array) {
 // VERY-AGGRESSIVE-NEXT:    [[ARRAY_PARAM_ADDR:%.*]] = alloca ptr addrspace(200), align 16, addrspace(200)
 // VERY-AGGRESSIVE-NEXT:    store ptr addrspace(200) [[ARRAY_PARAM:%.*]], ptr addrspace(200) [[ARRAY_PARAM_ADDR]], align 16
 // VERY-AGGRESSIVE-NEXT:    [[TMP0:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[ARRAY_PARAM_ADDR]], align 16
-// VERY-AGGRESSIVE-NEXT:    [[ARRAYIDX:%.*]] = getelementptr inbounds i32, ptr addrspace(200) [[TMP0]], i64 0
-// VERY-AGGRESSIVE-NEXT:    [[TMP1:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ARRAYIDX]], i64 4)
+// VERY-AGGRESSIVE-NEXT:    [[ARRAYIDX:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[TMP0]], i64 0
+// VERY-AGGRESSIVE-NEXT:    [[ADDRESS_WITH_BOUNDS:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ARRAYIDX]], i64 4)
+// VERY-AGGRESSIVE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[ADDRESS_WITH_BOUNDS]])
+// VERY-AGGRESSIVE-NEXT:    [[TMP1:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[ARRAY_PARAM_ADDR]], align 16
 // VERY-AGGRESSIVE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[TMP1]])
-// VERY-AGGRESSIVE-NEXT:    [[TMP2:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[ARRAY_PARAM_ADDR]], align 16
-// VERY-AGGRESSIVE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[TMP2]])
 // VERY-AGGRESSIVE-NEXT:    ret void
 //
 void test_unsized_array(int array_param[]) {
@@ -439,13 +439,13 @@ extern int bhnd_sprom_layouts[];
 // AGGRESSIVE-OR-LESS-NEXT:    [[CUR_TOP:%.*]] = call addrspace(200) i64 @llvm.cheri.cap.top.get.i64(ptr addrspace(200) @bhnd_sprom_layouts)
 // AGGRESSIVE-OR-LESS-NEXT:    [[CUR_ADDR:%.*]] = call addrspace(200) i64 @llvm.cheri.cap.address.get.i64(ptr addrspace(200) @bhnd_sprom_layouts)
 // AGGRESSIVE-OR-LESS-NEXT:    [[REMAINING_BYTES:%.*]] = sub i64 [[CUR_TOP]], [[CUR_ADDR]]
-// AGGRESSIVE-OR-LESS-NEXT:    [[TMP0:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) @bhnd_sprom_layouts, i64 [[REMAINING_BYTES]])
-// AGGRESSIVE-OR-LESS-NEXT:    [[ARRAYIDX:%.*]] = getelementptr inbounds [0 x i32], ptr addrspace(200) [[TMP0]], i64 0, i64 0
+// AGGRESSIVE-OR-LESS-NEXT:    [[SUBSCRIPT_WITH_BOUNDS:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) @bhnd_sprom_layouts, i64 [[REMAINING_BYTES]])
+// AGGRESSIVE-OR-LESS-NEXT:    [[ARRAYIDX:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[SUBSCRIPT_WITH_BOUNDS]], i64 0
 // AGGRESSIVE-OR-LESS-NEXT:    [[CUR_TOP1:%.*]] = call addrspace(200) i64 @llvm.cheri.cap.top.get.i64(ptr addrspace(200) [[ARRAYIDX]])
-// AGGRESSIVE-OR-LESS-NEXT:    [[CUR_ADDR1:%.*]] = call addrspace(200) i64 @llvm.cheri.cap.address.get.i64(ptr addrspace(200) [[ARRAYIDX]])
-// AGGRESSIVE-OR-LESS-NEXT:    [[REMAINING_BYTES3:%.*]] = sub i64 [[CUR_TOP1]], [[CUR_ADDR1]]
-// AGGRESSIVE-OR-LESS-NEXT:    [[TMP1:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ARRAYIDX]], i64 [[REMAINING_BYTES3]])
-// AGGRESSIVE-OR-LESS-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[TMP1]])
+// AGGRESSIVE-OR-LESS-NEXT:    [[CUR_ADDR2:%.*]] = call addrspace(200) i64 @llvm.cheri.cap.address.get.i64(ptr addrspace(200) [[ARRAYIDX]])
+// AGGRESSIVE-OR-LESS-NEXT:    [[REMAINING_BYTES3:%.*]] = sub i64 [[CUR_TOP1]], [[CUR_ADDR2]]
+// AGGRESSIVE-OR-LESS-NEXT:    [[ADDRESS_WITH_BOUNDS:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ARRAYIDX]], i64 [[REMAINING_BYTES3]])
+// AGGRESSIVE-OR-LESS-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[ADDRESS_WITH_BOUNDS]])
 // AGGRESSIVE-OR-LESS-NEXT:    ret void
 //
 // VERY-AGGRESSIVE-LABEL: @test_unsized_global_array(
@@ -453,10 +453,10 @@ extern int bhnd_sprom_layouts[];
 // VERY-AGGRESSIVE-NEXT:    [[CUR_TOP:%.*]] = call addrspace(200) i64 @llvm.cheri.cap.top.get.i64(ptr addrspace(200) @bhnd_sprom_layouts)
 // VERY-AGGRESSIVE-NEXT:    [[CUR_ADDR:%.*]] = call addrspace(200) i64 @llvm.cheri.cap.address.get.i64(ptr addrspace(200) @bhnd_sprom_layouts)
 // VERY-AGGRESSIVE-NEXT:    [[REMAINING_BYTES:%.*]] = sub i64 [[CUR_TOP]], [[CUR_ADDR]]
-// VERY-AGGRESSIVE-NEXT:    [[TMP0:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) @bhnd_sprom_layouts, i64 [[REMAINING_BYTES]])
-// VERY-AGGRESSIVE-NEXT:    [[ARRAYIDX:%.*]] = getelementptr inbounds [0 x i32], ptr addrspace(200) [[TMP0]], i64 0, i64 0
-// VERY-AGGRESSIVE-NEXT:    [[TMP1:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ARRAYIDX]], i64 4)
-// VERY-AGGRESSIVE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[TMP1]])
+// VERY-AGGRESSIVE-NEXT:    [[SUBSCRIPT_WITH_BOUNDS:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) @bhnd_sprom_layouts, i64 [[REMAINING_BYTES]])
+// VERY-AGGRESSIVE-NEXT:    [[ARRAYIDX:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[SUBSCRIPT_WITH_BOUNDS]], i64 0
+// VERY-AGGRESSIVE-NEXT:    [[ADDRESS_WITH_BOUNDS:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i64(ptr addrspace(200) [[ARRAYIDX]], i64 4)
+// VERY-AGGRESSIVE-NEXT:    call addrspace(200) void @do_stuff_untyped(ptr addrspace(200) noundef [[ADDRESS_WITH_BOUNDS]])
 // VERY-AGGRESSIVE-NEXT:    ret void
 //
 void test_unsized_global_array(void) {

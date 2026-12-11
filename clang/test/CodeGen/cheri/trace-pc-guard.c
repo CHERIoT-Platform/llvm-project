@@ -40,9 +40,9 @@ extern int fail2(void);
 // MIPS-NEXT:  entry:
 // MIPS-NEXT:    [[FOO:%.*]] = alloca [10 x i8], align 1
 // MIPS-NEXT:    call void @__sanitizer_cov_trace_pc_guard(ptr @__sancov_gen_) #[[ATTR3:[0-9]+]]
-// MIPS-NEXT:    [[ARRAYDECAY:%.*]] = getelementptr inbounds [10 x i8], ptr [[FOO]], i64 0, i64 0
+// MIPS-NEXT:    [[ARRAYDECAY:%.*]] = getelementptr inbounds i8, ptr [[FOO]], i64 0
 // MIPS-NEXT:    [[CALL:%.*]] = call ptr @gets(ptr noundef [[ARRAYDECAY]])
-// MIPS-NEXT:    [[ARRAYDECAY1:%.*]] = getelementptr inbounds [10 x i8], ptr [[FOO]], i64 0, i64 0
+// MIPS-NEXT:    [[ARRAYDECAY1:%.*]] = getelementptr inbounds i8, ptr [[FOO]], i64 0
 // MIPS-NEXT:    [[CALL2:%.*]] = call signext i32 @puts(ptr noundef [[ARRAYDECAY1]])
 // MIPS-NEXT:    ret i32 0
 //
@@ -51,9 +51,9 @@ extern int fail2(void);
 // PURECAP-NEXT:  entry:
 // PURECAP-NEXT:    [[FOO:%.*]] = alloca [10 x i8], align 1, addrspace(200)
 // PURECAP-NEXT:    call addrspace(200) void @__sanitizer_cov_trace_pc_guard(ptr addrspace(200) @__sancov_gen_) #[[ATTR3:[0-9]+]]
-// PURECAP-NEXT:    [[ARRAYDECAY:%.*]] = getelementptr inbounds [10 x i8], ptr addrspace(200) [[FOO]], i64 0, i64 0
+// PURECAP-NEXT:    [[ARRAYDECAY:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[FOO]], i64 0
 // PURECAP-NEXT:    [[CALL:%.*]] = call addrspace(200) ptr addrspace(200) @gets(ptr addrspace(200) noundef [[ARRAYDECAY]])
-// PURECAP-NEXT:    [[ARRAYDECAY1:%.*]] = getelementptr inbounds [10 x i8], ptr addrspace(200) [[FOO]], i64 0, i64 0
+// PURECAP-NEXT:    [[ARRAYDECAY1:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[FOO]], i64 0
 // PURECAP-NEXT:    [[CALL2:%.*]] = call signext addrspace(200) i32 @puts(ptr addrspace(200) noundef [[ARRAYDECAY1]])
 // PURECAP-NEXT:    ret i32 0
 //

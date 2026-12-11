@@ -55,7 +55,7 @@
 // CHECK-L64PC128-NEXT:    br label [[FOR_COND]], !llvm.loop [[LOOP5:![0-9]+]]
 // CHECK-L64PC128:       for.end:
 // CHECK-L64PC128-NEXT:    [[ARGP_CUR1:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[AP]], align 16
-// CHECK-L64PC128-NEXT:    [[TMP1:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[ARGP_CUR1]], i32 15
+// CHECK-L64PC128-NEXT:    [[TMP1:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[ARGP_CUR1]], i64 15
 // CHECK-L64PC128-NEXT:    [[ARGP_CUR1_ALIGNED:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.ptrmask.p200.i64(ptr addrspace(200) [[TMP1]], i64 -16)
 // CHECK-L64PC128-NEXT:    [[ARGP_NEXT2:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[ARGP_CUR1_ALIGNED]], i64 16
 // CHECK-L64PC128-NEXT:    store ptr addrspace(200) [[ARGP_NEXT2]], ptr addrspace(200) [[AP]], align 16
@@ -150,7 +150,7 @@ struct S {
 // CHECK-L64PC128-NEXT:    br label [[FOR_COND]], !llvm.loop [[LOOP7:![0-9]+]]
 // CHECK-L64PC128:       for.end:
 // CHECK-L64PC128-NEXT:    [[ARGP_CUR1:%.*]] = load ptr addrspace(200), ptr addrspace(200) [[AP]], align 16
-// CHECK-L64PC128-NEXT:    [[TMP1:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[ARGP_CUR1]], i32 15
+// CHECK-L64PC128-NEXT:    [[TMP1:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[ARGP_CUR1]], i64 15
 // CHECK-L64PC128-NEXT:    [[ARGP_CUR1_ALIGNED:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.ptrmask.p200.i64(ptr addrspace(200) [[TMP1]], i64 -16)
 // CHECK-L64PC128-NEXT:    [[ARGP_NEXT2:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[ARGP_CUR1_ALIGNED]], i64 16
 // CHECK-L64PC128-NEXT:    store ptr addrspace(200) [[ARGP_NEXT2]], ptr addrspace(200) [[AP]], align 16

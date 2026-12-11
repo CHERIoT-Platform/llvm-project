@@ -8,7 +8,7 @@ extern int test_ptr(char *c);
 // PURECAP-SAME: () addrspace(200) #[[ATTR0:[0-9]+]] {
 // PURECAP-NEXT:  entry:
 // PURECAP-NEXT:    [[BUF:%.*]] = alloca [1024 x i8], align 1, addrspace(200)
-// PURECAP-NEXT:    [[ARRAYDECAY:%.*]] = getelementptr inbounds [1024 x i8], ptr addrspace(200) [[BUF]], i64 0, i64 0
+// PURECAP-NEXT:    [[ARRAYDECAY:%.*]] = getelementptr inbounds i8, ptr addrspace(200) [[BUF]], i64 0
 // PURECAP-NEXT:    [[PTRADDR:%.*]] = call addrspace(200) i64 @llvm.cheri.cap.address.get.i64(ptr addrspace(200) [[ARRAYDECAY]])
 // PURECAP-NEXT:    [[OVER_BOUNDARY:%.*]] = add i64 [[PTRADDR]], 15
 // PURECAP-NEXT:    [[ALIGNED_RESULT:%.*]] = and i64 [[OVER_BOUNDARY]], -16
@@ -22,7 +22,7 @@ extern int test_ptr(char *c);
 // N64-SAME: () #[[ATTR0:[0-9]+]] {
 // N64-NEXT:  entry:
 // N64-NEXT:    [[BUF:%.*]] = alloca [1024 x i8], align 1
-// N64-NEXT:    [[ARRAYDECAY:%.*]] = getelementptr inbounds [1024 x i8], ptr [[BUF]], i64 0, i64 0
+// N64-NEXT:    [[ARRAYDECAY:%.*]] = getelementptr inbounds i8, ptr [[BUF]], i64 0
 // N64-NEXT:    [[OVER_BOUNDARY:%.*]] = getelementptr inbounds i8, ptr [[ARRAYDECAY]], i64 15
 // N64-NEXT:    [[ALIGNED_RESULT:%.*]] = call ptr @llvm.ptrmask.p0.i64(ptr [[OVER_BOUNDARY]], i64 -16)
 // N64-NEXT:    [[CALL:%.*]] = call signext i32 @test_ptr(ptr noundef [[ALIGNED_RESULT]])

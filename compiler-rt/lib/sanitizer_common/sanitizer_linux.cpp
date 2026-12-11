@@ -2194,6 +2194,8 @@ SignalContext::WriteFlag SignalContext::GetWriteFlag() const {
 #else
   uptr pc = ucontext->uc_mcontext.mc_gpregs.gp_sepc;
 #endif
+#    elif SANITIZER_HAIKU
+  unsigned long pc = ucontext->uc_mcontext.pc;
 #    else
   unsigned long pc = ucontext->uc_mcontext.__gregs[REG_PC];
 #    endif
@@ -2824,6 +2826,10 @@ static void GetPcSpBp(void *context, uptr *pc, uptr *sp, uptr *bp) {
   *bp = ucontext->uc_mcontext.mc_gpregs.gp_s[0];
   *sp = ucontext->uc_mcontext.mc_gpregs.gp_sp;
 #      endif
+#    elif SANITIZER_HAIKU
+  *pc = ucontext->uc_mcontext.pc;
+  *bp = ucontext->uc_mcontext.x[7];
+  *sp = ucontext->uc_mcontext.x[1];
 #    else
   *pc = ucontext->uc_mcontext.__gregs[REG_PC];
   *bp = ucontext->uc_mcontext.__gregs[REG_S0];

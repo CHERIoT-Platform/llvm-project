@@ -416,7 +416,9 @@
 // RUN: %riscv32_cheri_cc1 -fgnuc-version=4.2.1 -E -dM -ffreestanding < /dev/null | FileCheck -check-prefixes CHERI-COMMON,CHERI-RISCV32,CHERI64 %s
 
 // CHERI-MIPS: #define MIPSEB 1
+// CHERI-MIPS-NEXT:   #define R4000 1
 // CHERI-MIPS-NEXT:   #define _ABI64 3
+// CHERI-MIPS-NEXT:   #define _LANGUAGE_C 1
 // CHERI-MIPS-NEXT:   #define _LP64 1
 // CHERI-MIPS-NEXT:   #define _MIPSEB 1
 // CHERI-MIPS-NEXT:   #define _MIPS_ARCH "cheri128"
@@ -430,6 +432,9 @@
 // CHERI-MIPS-NEXT:   #define _MIPS_SZINT 32
 // CHERI-MIPS-NEXT:   #define _MIPS_SZLONG 64
 // CHERI-MIPS-NEXT:   #define _MIPS_SZPTR 64
+// CHERI-MIPS-NEXT:   #define _MIPS_TUNE "cheri128"
+// CHERI-MIPS-NEXT:   #define _MIPS_TUNE_CHERI128 1
+// CHERI-MIPS-NEXT:   #define _R4000 1
 // CHERI-MIPS-NEXT:   #define __ABICALLS__ 1
 
 // Even though sizeof(void* __capability) is only 8, RV32 requires 16 bytes for __BIGGEST_ALIGNMENT__

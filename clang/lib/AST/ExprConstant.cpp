@@ -6517,7 +6517,7 @@ static EvalStmtResult EvaluateStmt(StmtResult &Result, EvalInfo &Info,
         *Info.CurrentCall, hasSpecificAttr<MSConstexprAttr>(AS->getAttrs()) &&
                                isa<ReturnStmt>(SS));
 
-    auto LO = Info.Ctx.getLangOpts();
+    const auto &LO = Info.Ctx.getLangOpts();
     if (LO.CXXAssumptions && !LO.MSVCCompat) {
       for (auto *Attr : AS->getAttrs()) {
         auto *AA = dyn_cast<CXXAssumeAttr>(Attr);
@@ -20044,7 +20044,7 @@ bool RecordExprEvaluator::VisitTypeTraitExpr(const TypeTraitExpr *E) {
   if (!CheckLiteralType(Info, E))
     return false;
 
-  assert(E->isStoredAsComparisonResult() &&
+  assert(E->isStoredAsStrongOrdering() &&
          "expected a strong_ordering type trait with a stored value");
 
   ComparisonCategoryResult CCR = static_cast<ComparisonCategoryResult>(

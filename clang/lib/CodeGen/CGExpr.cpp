@@ -2343,8 +2343,11 @@ llvm::MDNode *CodeGenFunction::buildAllocToken(QualType AllocType) {
 void CodeGenFunction::EmitAllocToken(llvm::CallBase *CB, QualType AllocType) {
   assert(SanOpts.has(SanitizerKind::AllocToken) &&
          "Only needed with -fsanitize=alloc-token");
-  CB->setMetadata(llvm::LLVMContext::MD_alloc_token,
-                  buildAllocToken(AllocType));
+  if (CGM.getCodeGenOpts().SanitizeAllocTokenExtended)
+    CB->addFnAttr(
+        llvm::Attribute::get(getLLVMContext(), "alloc-token-extended"));
+  if (llvm::MDNode *MDN = buildAllocToken(AllocType))
+    CB->setMetadata(llvm::LLVMContext::MD_alloc_token, MDN);
 }
 
 llvm::MDNode *CodeGenFunction::buildAllocToken(const CallExpr *E) {
@@ -2353,10 +2356,7 @@ llvm::MDNode *CodeGenFunction::buildAllocToken(const CallExpr *E) {
 }
 
 void CodeGenFunction::EmitAllocToken(llvm::CallBase *CB, const CallExpr *E) {
-  assert(SanOpts.has(SanitizerKind::AllocToken) &&
-         "Only needed with -fsanitize=alloc-token");
-  if (llvm::MDNode *MDN = buildAllocToken(E))
-    CB->setMetadata(llvm::LLVMContext::MD_alloc_token, MDN);
+  EmitAllocToken(CB, infer_alloc::inferPossibleType(E, getContext(), CurCast));
 }
 
 CodeGenFunction::ComplexPairTy CodeGenFunction::
@@ -2459,7 +2459,7 @@ static Address emitPointerArithmetic(CodeGenFunction &CGF,
                            CGF.getContext().getTypeSizeInChars(PointeeTy));
   return Address(Res, CGF.ConvertTypeForMem(PointeeTy), Align,
                  CGF.CGM.getPointerAuthInfoForPointeeType(PointeeTy),
-                 /*Offset=*/nullptr, IsKnownNonNull);
+                 /*Offset=*/nullptr, IsKnownNonNull, BaseAddr.isInvariant());
 }
 
 static Address EmitPointerWithAlignment(const Expr *E, LValueBaseInfo *BaseInfo,
@@ -3189,6 +3189,9 @@ llvm::Value *CodeGenFunction::EmitLoadOfScalar(Address Addr, bool Volatile,
       Addr.withElementType(convertTypeForLoadStore(Ty, Addr.getElementType()));
 
   llvm::LoadInst *Load = Builder.CreateLoad(Addr, Volatile);
+  if (Addr.isInvariant())
+    Load->setMetadata(llvm::LLVMContext::MD_invariant_load,
+                      llvm::MDNode::get(Load->getContext(), {}));
   if (isNontemporal) {
     llvm::MDNode *Node = llvm::MDNode::get(
         Load->getContext(), llvm::ConstantAsMetadata::get(Builder.getInt32(1)));
@@ -4463,7 +4466,9 @@ static LValue EmitGlobalVarDeclLValue(CodeGenFunction &CGF,
 
   llvm::Type *RealVarTy = CGF.getTypes().ConvertTypeForMem(VD->getType());
   CharUnits Alignment = CGF.getContext().getDeclAlign(VD);
-  Address Addr(V, RealVarTy, Alignment);
+  Address Addr(V, RealVarTy, Alignment, NotKnownNonNull,
+               CGF.CGM.isGlobalVarInvariant(VD) ? KnownInvariant
+                                                : NotKnownInvariant);
   // Emit reference to the private copy of the variable if it is an OpenMP
   // threadprivate variable.
   if (CGF.getLangOpts().OpenMP && !CGF.getLangOpts().OpenMPSimd &&

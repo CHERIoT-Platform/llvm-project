@@ -1477,6 +1477,9 @@ void Sema::ActOnEndOfTranslationUnitFragment(TUFragmentKind Kind) {
                                LateParsedInstantiations.end());
   LateParsedInstantiations.clear();
 
+  // Mapped classes completed since their map clause need their vtables too.
+  OpenMP().markDeferredOffloadVTables();
+
   // If DefinedUsedVTables ends up marking any virtual member functions it
   // might lead to more pending template instantiations, which we then need
   // to instantiate.
@@ -1504,6 +1507,10 @@ void Sema::ActOnEndOfTranslationUnitFragment(TUFragmentKind Kind) {
 
   {
     llvm::TimeTraceScope TimeScope("PerformPendingInstantiations");
+    PerformPendingInstantiations();
+  }
+  while (OpenMP().markDeferredOffloadVTables()) {
+    DefineUsedVTables();
     PerformPendingInstantiations();
   }
 
@@ -2988,16 +2995,6 @@ LambdaScopeInfo *Sema::getCurLambda(bool IgnoreNonLambdaCapturingScope) {
   }
 
   return CurLSI;
-}
-
-// We have a generic lambda if we parsed auto parameters, or we have
-// an associated template parameter list.
-LambdaScopeInfo *Sema::getCurGenericLambda() {
-  if (LambdaScopeInfo *LSI =  getCurLambda()) {
-    return (LSI->TemplateParams.size() ||
-                    LSI->GLTemplateParameterList) ? LSI : nullptr;
-  }
-  return nullptr;
 }
 
 bool Sema::shouldRetainCommentsInAST(SourceLocation Loc) {

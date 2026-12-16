@@ -35,38 +35,34 @@ def update_test(ti: common.TestInfo):
     run_list = []
     mir_run_list = []
     for l in ti.run_lines:
-        if "|" not in l:
-            common.warn("Skipping unparsable RUN line: " + l)
+        if "%" in l:
+            l = l.replace("%cheri_purecap_opt", "opt -mtriple=mips64-unknown-freebsd -target-abi purecap -relocation-model pic -mcpu=cheri128 -mattr=+cheri128")
+            l = l.replace("%cheri128_purecap_opt", "opt -mtriple=mips64-unknown-freebsd -target-abi purecap -relocation-model pic -mcpu=cheri128 -mattr=+cheri128")
+            l = l.replace("%cheri_opt", "opt -mtriple=mips64-unknown-freebsd -mcpu=cheri128 -mattr=+cheri128")
+            l = l.replace("%cheri128_opt", "opt -mtriple=mips64-unknown-freebsd -mcpu=cheri128 -mattr=+cheri128")
+            l = l.replace("%riscv32_cheri_purecap_opt", "opt -mtriple=riscv32-unknown-freebsd -target-abi il32pc64d -mattr=+xcheri,+xcheripurecap")
+            l = l.replace("%riscv64_cheri_purecap_opt", "opt -mtriple=riscv64-unknown-freebsd -target-abi l64pc128d -mattr=+xcheri,+xcheripurecap")
+            l = l.replace("%riscv32_cheri_opt", "opt -mtriple=riscv32-unknown-freebsd -mattr=+xcheri")
+            l = l.replace("%riscv64_cheri_opt", "opt -mtriple=riscv64-unknown-freebsd -mattr=+xcheri")
+            l = l.replace("%cheri_purecap_llc", "llc -mtriple=mips64-unknown-freebsd -target-abi purecap -relocation-model pic -mcpu=cheri128 -mattr=+cheri128")
+            l = l.replace("%cheri128_purecap_llc", "llc -mtriple=mips64-unknown-freebsd -target-abi purecap -relocation-model pic -mcpu=cheri128 -mattr=+cheri128")
+            l = l.replace("%cheri_llc", "llc -mtriple=mips64-unknown-freebsd -mcpu=cheri128 -mattr=+cheri128")
+            l = l.replace("%cheri128_llc", "llc -mtriple=mips64-unknown-freebsd -mcpu=cheri128 -mattr=+cheri128")
+            l = l.replace("%riscv32_cheri_purecap_llc", "llc -mtriple=riscv32-unknown-freebsd -target-abi il32pc64d -mattr=+xcheri,+xcheripurecap,+d")
+            l = l.replace("%riscv64_cheri_purecap_llc", "llc -mtriple=riscv64-unknown-freebsd -target-abi l64pc128d -mattr=+xcheri,+xcheripurecap,+d")
+            l = l.replace("%riscv32_cheri_llc", "llc -mtriple=riscv32-unknown-freebsd -mattr=+xcheri")
+            l = l.replace("%riscv64_cheri_llc", "llc -mtriple=riscv64-unknown-freebsd -mattr=+xcheri")
+            l = l.replace("%cheri64_FileCheck", "FileCheck '-D#CAP_SIZE=8'")
+            l = l.replace("%cheri128_FileCheck", "FileCheck '-D#CAP_SIZE=16'")
+            l = l.replace("%cheri_FileCheck", "FileCheck '-D#CAP_SIZE=16'")
+        run = common.parse_run_line(l)
+        if run is None:
             continue
-
-        llc_cmd, filecheck_cmd, preprocess_cmd = common.split_run_line(l)
-
-        if preprocess_cmd and "%" in preprocess_cmd:
-            preprocess_cmd = preprocess_cmd.replace("%cheri_purecap_opt", "opt -mtriple=mips64-unknown-freebsd -target-abi purecap -relocation-model pic -mcpu=cheri128 -mattr=+cheri128")
-            preprocess_cmd = preprocess_cmd.replace("%cheri128_purecap_opt", "opt -mtriple=mips64-unknown-freebsd -target-abi purecap -relocation-model pic -mcpu=cheri128 -mattr=+cheri128")
-            preprocess_cmd = preprocess_cmd.replace("%cheri_opt", "opt -mtriple=mips64-unknown-freebsd -mcpu=cheri128 -mattr=+cheri128")
-            preprocess_cmd = preprocess_cmd.replace("%cheri128_opt", "opt -mtriple=mips64-unknown-freebsd -mcpu=cheri128 -mattr=+cheri128")
-            preprocess_cmd = preprocess_cmd.replace("%riscv32_cheri_purecap_opt", "opt -mtriple=riscv32-unknown-freebsd -target-abi il32pc64d -mattr=+xcheri,+xcheripurecap")
-            preprocess_cmd = preprocess_cmd.replace("%riscv64_cheri_purecap_opt", "opt -mtriple=riscv64-unknown-freebsd -target-abi l64pc128d -mattr=+xcheri,+xcheripurecap")
-            preprocess_cmd = preprocess_cmd.replace("%riscv32_cheri_opt", "opt -mtriple=riscv32-unknown-freebsd -mattr=+xcheri")
-            preprocess_cmd = preprocess_cmd.replace("%riscv64_cheri_opt", "opt -mtriple=riscv64-unknown-freebsd -mattr=+xcheri")
-        if llc_cmd and llc_cmd.startswith("%"):
-            llc_cmd = llc_cmd.replace("%cheri_purecap_llc", "llc -mtriple=mips64-unknown-freebsd -target-abi purecap -relocation-model pic -mcpu=cheri128 -mattr=+cheri128")
-            llc_cmd = llc_cmd.replace("%cheri128_purecap_llc", "llc -mtriple=mips64-unknown-freebsd -target-abi purecap -relocation-model pic -mcpu=cheri128 -mattr=+cheri128")
-            llc_cmd = llc_cmd.replace("%cheri_llc", "llc -mtriple=mips64-unknown-freebsd -mcpu=cheri128 -mattr=+cheri128")
-            llc_cmd = llc_cmd.replace("%cheri128_llc", "llc -mtriple=mips64-unknown-freebsd -mcpu=cheri128 -mattr=+cheri128")
-            llc_cmd = llc_cmd.replace("%riscv32_cheri_purecap_llc", "llc -mtriple=riscv32-unknown-freebsd -target-abi il32pc64d -mattr=+xcheri,+xcheripurecap,+d")
-            llc_cmd = llc_cmd.replace("%riscv64_cheri_purecap_llc", "llc -mtriple=riscv64-unknown-freebsd -target-abi l64pc128d -mattr=+xcheri,+xcheripurecap,+d")
-            llc_cmd = llc_cmd.replace("%riscv32_cheri_llc", "llc -mtriple=riscv32-unknown-freebsd -mattr=+xcheri")
-            llc_cmd = llc_cmd.replace("%riscv64_cheri_llc", "llc -mtriple=riscv64-unknown-freebsd -mattr=+xcheri")
-        if filecheck_cmd and filecheck_cmd.startswith("%cheri64_FileCheck"):
-            filecheck_cmd = filecheck_cmd.replace("%cheri64_FileCheck", "FileCheck '-D#CAP_SIZE=8'")
-        elif filecheck_cmd and filecheck_cmd.startswith("%cheri128_FileCheck"):
-            filecheck_cmd = filecheck_cmd.replace("%cheri128_FileCheck", "FileCheck '-D#CAP_SIZE=16'")
-        elif filecheck_cmd and filecheck_cmd.startswith("%cheri_FileCheck"):
-            filecheck_cmd = filecheck_cmd.replace("%cheri_FileCheck", "FileCheck '-D#CAP_SIZE=16'")
-
-        llc_tool = llc_cmd.split(" ")[0]
+        if run.filecheck is None:
+            common.warn("Skipping non-FileChecked RUN line: " + l)
+            continue
+        llc_tool = run.tool.args[0]
+        llc_cmd = run.tool.to_shell()
 
         triple_in_cmd = None
         m = common.TRIPLE_ARG_RE.search(llc_cmd)
@@ -89,8 +85,6 @@ def update_test(ti: common.TestInfo):
         else:
             from UpdateTestChecks import asm as output_type
 
-        common.verify_filecheck_prefixes(filecheck_cmd)
-
         llc_like_tools = LLC_LIKE_TOOLS[:]
         if ti.args.tool:
             llc_like_tools.append(ti.args.tool)
@@ -98,24 +92,12 @@ def update_test(ti: common.TestInfo):
             common.warn("Skipping non-llc RUN line: " + l)
             continue
 
-        if not filecheck_cmd.startswith("FileCheck "):
-            common.warn("Skipping non-FileChecked RUN line: " + l)
-            continue
-
-        llc_cmd_args = llc_cmd[len(llc_tool) :].strip()
-        llc_cmd_args = llc_cmd_args.replace("< %s", "").replace("%s", "").strip()
-        if ti.path.endswith(".mir"):
-            llc_cmd_args += " -x mir"
-        check_prefixes = common.get_check_prefixes(filecheck_cmd)
-
         # FIXME: We should use multiple check prefixes to common check lines. For
         # now, we just ignore all but the last.
         target_list.append(
             (
-                check_prefixes,
-                llc_tool,
-                llc_cmd_args,
-                preprocess_cmd,
+                run.check_prefixes,
+                run,
                 triple_in_cmd,
                 march_in_cmd,
             )
@@ -152,21 +134,18 @@ def update_test(ti: common.TestInfo):
     ]:
         (
             prefixes,
-            llc_tool,
-            llc_args,
-            preprocess_cmd,
+            run,
             triple_in_cmd,
             march_in_cmd,
         ) = run_tuple
 
-        common.debug("Extracted LLC cmd:", llc_tool, llc_args)
+        common.debug("Extracted LLC cmd:", run.tool.to_shell())
         common.debug("Extracted FileCheck prefixes:", str(prefixes))
 
-        raw_tool_output = common.invoke_tool(
-            ti.args.llc_binary or llc_tool,
-            llc_args,
-            ti.path,
-            preprocess_cmd,
+        raw_tool_output = common.run_tool(
+            ti.args.llc_binary or run.tool.args[0],
+            run,
+            ti,
             verbose=ti.args.verbose,
         )
         triple = triple_in_cmd or triple_in_ir

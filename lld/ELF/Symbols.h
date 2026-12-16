@@ -25,7 +25,6 @@ namespace lld::elf {
 class CommonSymbol;
 class Defined;
 class OutputSection;
-class SectionBase;
 class InputSectionBase;
 class SharedSymbol;
 class Symbol;
@@ -419,7 +418,8 @@ public:
 class Defined : public Symbol {
 public:
   Defined(InputFile *file, StringRef name, uint8_t binding, uint8_t stOther,
-          uint8_t type, uint64_t value, uint64_t size, SectionBase *section)
+          uint8_t type, uint64_t value, uint64_t size,
+          InputSectionBase *section)
       : Symbol(DefinedKind, file, name, binding, stOther, type), value(value),
         size(size), section(section) {}
   void overwrite(Symbol &sym) const;
@@ -439,7 +439,7 @@ public:
 private:
   uint64_t size; // Avoid accessing this directly due to CHERI st_size hack.
 public:
-  SectionBase *section;
+  InputSectionBase *section;
 };
 
 // Represents a common symbol.

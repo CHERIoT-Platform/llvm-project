@@ -59,8 +59,6 @@ using TargetRegisterClass = MCRegisterClass;
   //===--------------------------------------------------------------------===//
 
   class MipsTargetLowering : public TargetLowering  {
-    bool isMicroMips;
-
   public:
     explicit MipsTargetLowering(const MipsTargetMachine &TM,
                                 const MipsSubtarget &STI);

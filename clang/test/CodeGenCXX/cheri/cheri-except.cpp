@@ -20,13 +20,13 @@ void fn1() {
 // CHECK: declare i32 @__gxx_personality_v0(...)
 
 // ASM-LABEL: # -- End function
-// ASM:       .data{{$}}
+// ASM:       .section .data.rel.ro,"aw",@progbits
 // ASM-NEXT:  .p2align	4
 // ASM-NEXT:  .L_ZTIi.DW.stub:
 // ASM-NEXT:   .chericap       _ZTIi
 // ASM-LABEL: .hidden	DW.ref.__gxx_personality_v0
 // ASM-NEXT:  .weak	DW.ref.__gxx_personality_v0
-// ASM-NEXT:  .section .data.DW.ref.__gxx_personality_v0,"awG",@progbits,DW.ref.__gxx_personality_v0,comdat
+// ASM-NEXT:  .section .data.rel.ro.DW.ref.__gxx_personality_v0,"awG",@progbits,DW.ref.__gxx_personality_v0,comdat
 // ASM-NEXT:  .p2align 4
 // ASM-NEXT:  .type DW.ref.__gxx_personality_v0,@object
 // ASM-NEXT:  .size DW.ref.__gxx_personality_v0, 16

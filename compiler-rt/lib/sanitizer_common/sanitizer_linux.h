@@ -122,7 +122,6 @@ class ThreadLister {
 
 // Exposed for testing.
 usize ThreadDescriptorSize();
-uptr ThreadSelf();
 
 // Matches a library's file name against a base name (stripping path and version
 // information).

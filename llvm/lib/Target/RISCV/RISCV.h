@@ -546,6 +546,7 @@ inline bool isSafeToDirectCall(const Function &from, const Function &to) {
   auto fromStatus = getInterruptStatus(from);
   return fromStatus == toStatus;
 }
+
 } // namespace llvm
 
 #endif

@@ -804,7 +804,8 @@ class LLVMConfig:
         if self.config.clang:
             self.config.available_features.add('clang')
             builtin_include_dir = self.get_clang_builtin_include_dir(self.config.clang)
-            clang_cc1_args = ['-cc1', '-internal-isystem', builtin_include_dir, '-nostdsysteminc']
+            builtin_cxx_headers = builtin_include_dir + "/cxx"
+            clang_cc1_args = ['-cc1', '-internal-isystem', builtin_cxx_headers, '-internal-isystem', builtin_include_dir, '-nostdsysteminc']
             cheri128_cc1_args = clang_cc1_args + ['-triple', 'mips64-unknown-freebsd',
                     '-target-cpu', 'cheri128', '-cheri-size', '128', '-mllvm', '-verify-machineinstrs']
             riscv32_cheri_cc1_args = clang_cc1_args + [ '-triple', 'riscv32-unknown-freebsd',
@@ -854,6 +855,8 @@ class LLVMConfig:
                     command=self.config.clang,
                     extra_args=[
                         "-cc1",
+                        "-internal-isystem",
+                        builtin_cxx_headers,
                         "-internal-isystem",
                         builtin_include_dir,
                         "-nostdsysteminc",

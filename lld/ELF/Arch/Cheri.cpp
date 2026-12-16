@@ -211,7 +211,7 @@ SymbolAndOffset SymbolAndOffset::findSymbolForCapabilityRelocation(
     bestSize = bestMatch->getSize(ctx);
   };
   if (auto *isec = dyn_cast_or_null<InputSectionBase>(self->section)) {
-    if (!isec->file) return *this;
+    if (!isec->file || isec->file->isInternal()) return *this;
     for (Symbol *b : isec->file->getSymbols()) {
       if (auto *d = dyn_cast<Defined>(b)) {
         if (d->section != isec) continue;
@@ -1048,7 +1048,7 @@ static bool alignPCCBounds(Ctx &ctx, PhdrEntry *p,
   assert(psec.isNeeded() && "padding section is not enabled");
 
   // Ignore existing padding.
-  uint64_t size = last->getVA() - first->getVA();
+  uint64_t size = last->addr - first->addr;
   uint64_t align = ctx.target->getCheriRequiredAlignment(size);
   if (align == 0)
     align = 1;

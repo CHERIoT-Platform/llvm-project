@@ -967,6 +967,23 @@ RValue RISCVABIInfo::EmitVAArg(CodeGenFunction &CGF, Address VAListAddr,
 
   auto TInfo = getContext().getTypeInfoInChars(Ty);
 
+  uint64_t Size = TInfo.Width.getQuantity() * 8;
+
+  auto CapRegsForStruct = getCapRegsForStruct(Size, Ty);
+  bool IsSingleCapability =
+      Ty->isCHERICapabilityType(getContext()) || CapRegsForStruct == 1;
+
+  // Arguments bigger than 2*XLEN bits are passed indirectly, as are
+  // capabilities for the hybrid ABI.
+  bool IsIndirect =
+      TInfo.Width > 2 * SlotSize ||
+      (!getContext().getTargetInfo().areAllPointersCapabilities() &&
+       IsSingleCapability);
+  // Direct _BitInt arguments use their natural alignment even when the C type
+  // specifies a different alignment.
+  if (!IsIndirect && Ty->isBitIntType())
+    TInfo.Align = getContext().getTypeUnadjustedAlignInChars(Ty);
+
   // TODO: To be compatible with GCC's behaviors, we force arguments with
   // 2×XLEN-bit alignment and size at most 2×XLEN bits like `long long`,
   // `unsigned long long`, `double` and `__int128` to have XLEN-byte alignment
@@ -977,19 +994,6 @@ RValue RISCVABIInfo::EmitVAArg(CodeGenFunction &CGF, Address VAListAddr,
   bool IsCheriot = TargetABI == "cheriot" || TargetABI == "cheriot-baremetal";
   if (EABI && !IsCheriot)
     TInfo.Align = std::min(TInfo.Align, SlotSize);
-
-  uint64_t Size = TInfo.Width.getQuantity() * 8;
-
-  auto CapRegsForStruct = getCapRegsForStruct(Size, Ty);
-  bool IsSingleCapability =
-      Ty->isCHERICapabilityType(getContext()) || CapRegsForStruct == 1;
-
-  // Arguments bigger than 2*Xlen bytes are passed indirectly, as are
-  // capabilities for the hybrid ABI.
-  bool IsIndirect =
-      TInfo.Width > 2 * SlotSize ||
-      (!getContext().getTargetInfo().areAllPointersCapabilities() &&
-       IsSingleCapability);
 
   return emitVoidPtrVAArg(CGF, VAListAddr, Ty, IsIndirect, TInfo, SlotSize,
                           /*AllowHigherAlign=*/true, Slot);

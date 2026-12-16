@@ -3449,8 +3449,11 @@ bool FunctionDecl::isImmediateFunction() const {
       P && P->isImmediateFunction())
     return true;
 
+  // CWG2656: The conversion functions of a lambda, like its static invoker, are
+  // immediate if its call operator is.
   if (const auto *MD = dyn_cast<CXXMethodDecl>(this);
-      MD && MD->isLambdaStaticInvoker())
+      MD && (MD->isLambdaStaticInvoker() ||
+             isLambdaConversionOperator(dyn_cast<CXXConversionDecl>(MD))))
     return MD->getParent()->getLambdaCallOperator()->isImmediateFunction();
 
   return false;
@@ -3760,8 +3763,14 @@ bool FunctionDecl::isNothrow() const {
 
   // Unresolved specs can't be queried; assume the function may throw.
   const auto *FPT = getType()->getAs<FunctionProtoType>();
-  return FPT && !isUnresolvedExceptionSpec(FPT->getExceptionSpecType()) &&
-         FPT->isNothrow();
+  if (!FPT)
+    return false;
+
+  ExceptionSpecificationType ExceptionSpec = FPT->getExceptionSpecType();
+  if (ExceptionSpec == EST_Unparsed || isUnresolvedExceptionSpec(ExceptionSpec))
+    return false;
+
+  return FPT->isNothrow();
 }
 
 bool FunctionDecl::isMemberLikeConstrainedFriend() const {

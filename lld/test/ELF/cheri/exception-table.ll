@@ -32,7 +32,7 @@
 ; RUN: ld.lld -shared %t/mips.o %t/mips-override.o -o %t/mips.so 
 ; RUN: llvm-readelf -r --section-mapping --sections --program-headers --symbols --cap-relocs  %t/mips.so | FileCheck %s --check-prefixes=HEADERS,MIPS-RELOCS
 
-; HEADERS-LABEL: There are 9 program headers, starting at
+; HEADERS-LABEL: There are 11 program headers, starting at
 ; HEADERS-EMPTY:
 ; HEADERS-NEXT: Program Headers:
 ; HEADERS-NEXT: Type           Offset   VirtAddr PhysAddr FileSiz  MemSiz   Flg Align
@@ -40,8 +40,10 @@
 ; HEADERS-NEXT: LOAD           0x{{.+}} 0x{{.+}} 0x{{.+}} 0x{{.+}} 0x{{.+}} R   0x10000
 ; HEADERS-NEXT: LOAD           0x{{.+}} 0x{{.+}} 0x{{.+}} 0x{{.+}} 0x{{.+}} R E 0x10000
 ; HEADERS-NEXT: LOAD           0x{{.+}} 0x{{.+}} 0x{{.+}} 0x{{.+}} 0x{{.+}} RW  0x10000
+; HEADERS-NEXT: LOAD           0x{{.+}} 0x{{.+}} 0x{{.+}} 0x{{.+}} 0x{{.+}} RW  0x10000
 ; HEADERS-NEXT: DYNAMIC        0x{{.+}} 0x{{.+}} 0x{{.+}} 0x{{.+}} 0x{{.+}} R   0x8
-; HEADERS-NEXT: CHERI_PCC      0x{{.+}} 0x{{.+}} 0x{{.+}} 0x{{.+}} 0x{{.+}} R E 0x10
+; HEADERS-NEXT: GNU_RELRO      0x{{.+}} 0x{{.+}} 0x{{.+}} 0x{{.+}} 0x{{.+}} R   0x1
+; HEADERS-NEXT: CHERI_PCC      0x{{.+}} 0x{{.+}} 0x{{.+}} 0x{{.+}} 0x{{.+}} R E 0x{{.+}}
 ; HEADERS-NEXT: GNU_STACK      0x{{.+}} 0x{{.+}} 0x{{.+}} 0x{{.+}} 0x{{.+}} RW  0x0
 ; HEADERS-NEXT: OPTIONS        0x{{.+}} 0x{{.+}} 0x{{.+}} 0x{{.+}} 0x{{.+}} R   0x8
 ; HEADERS-NEXT: ABIFLAGS       0x{{.+}} 0x{{.+}} 0x{{.+}} 0x{{.+}} 0x{{.+}} R   0x8
@@ -51,12 +53,14 @@
 ; HEADERS-NEXT: 00
 ; HEADERS-NEXT: 01     __cap_relocs .MIPS.abiflags .MIPS.options .dynsym .hash .dynamic .dynstr .rel.dyn .rel.plt .eh_frame {{$}}
 ; HEADERS-NEXT: 02     .text
-; HEADERS-NEXT: 03     .gcc_except_table .data .captable .got .pad.cheri.pcc
-; HEADERS-NEXT: 04     .dynamic
-; HEADERS-NEXT: 05     __cap_relocs .MIPS.abiflags .MIPS.options .dynsym .hash .dynamic .dynstr .rel.dyn .rel.plt .eh_frame .text .gcc_except_table .data .captable .got .pad.cheri.pcc
-; HEADERS-NEXT: 06
-; HEADERS-NEXT: 07     .MIPS.options
-; HEADERS-NEXT: 08     .MIPS.abiflags
+; HEADERS-NEXT: 03     .data.rel.ro .relro_padding
+; HEADERS-NEXT: 04     .gcc_except_table .data .captable .got .pad.cheri.pcc
+; HEADERS-NEXT: 05     .dynamic
+; HEADERS-NEXT: 06     .data.rel.ro .relro_padding
+; HEADERS-NEXT: 07     __cap_relocs .MIPS.abiflags .MIPS.options .dynsym .hash .dynamic .dynstr .rel.dyn .rel.plt .eh_frame .text .data.rel.ro .relro_padding .gcc_except_table .data .captable .got .pad.cheri.pcc
+; HEADERS-NEXT: 08
+; HEADERS-NEXT: 09     .MIPS.options
+; HEADERS-NEXT: 10     .MIPS.abiflags
 ; HEADERS-NEXT: None   .bss .mdebug.abi64 .pdr .comment .symtab .shstrtab .strtab
 
 ; MIPS-RELOCS-LABEL:      Relocation section '.rel.dyn' {{.+}} contains 2 entries:
@@ -78,10 +82,10 @@
 ;; Local relocations for exception handling:
 ; MIPS-RELOCS-LABEL: CHERI capability relocation section '__cap_relocs' at offset {{.+}} contains 4 entries:
 ; MIPS-RELOCS-NEXT:      Offset             Info         Type        Value
-; MIPS-RELOCS-NEXT:  {{0*}}2{{.+}}     8000000000000000 FUNC    [[#TEST_ADDR+128]] [{{[0-9a-f]+}}-{{[0-9a-f]+}}]
-; MIPS-RELOCS-NEXT:  {{0*}}2{{.+}}     8000000000000000 FUNC    [[#TEST_ADDR+96]] [{{[0-9a-f]+}}-{{[0-9a-f]+}}]
-; MIPS-RELOCS-NEXT:  {{0*}}2{{.+}}     8000000000000000 FUNC    [[#TEST2_ADDR+92]] [{{[0-9a-f]+}}-{{[0-9a-f]+}}]
-; MIPS-RELOCS-NEXT:  {{0*}}2{{.+}}     8000000000000000 FUNC    [[#TEST_WEAK_ADDR+52]] [{{[0-9a-f]+}}-{{[0-9a-f]+}}]
+; MIPS-RELOCS-NEXT:  {{0*}}3{{.+}}     8000000000000000 FUNC    [[#TEST_ADDR+128]] [{{[0-9a-f]+}}-{{[0-9a-f]+}}]
+; MIPS-RELOCS-NEXT:  {{0*}}3{{.+}}     8000000000000000 FUNC    [[#TEST_ADDR+96]] [{{[0-9a-f]+}}-{{[0-9a-f]+}}]
+; MIPS-RELOCS-NEXT:  {{0*}}3{{.+}}     8000000000000000 FUNC    [[#TEST2_ADDR+92]] [{{[0-9a-f]+}}-{{[0-9a-f]+}}]
+; MIPS-RELOCS-NEXT:  {{0*}}3{{.+}}     8000000000000000 FUNC    [[#TEST_WEAK_ADDR+52]] [{{[0-9a-f]+}}-{{[0-9a-f]+}}]
 
 ;; Should also emit __cap_relocs for RISC-V:
 ; RUN: ld.lld -shared %t/riscv.o -o %t/riscv.so

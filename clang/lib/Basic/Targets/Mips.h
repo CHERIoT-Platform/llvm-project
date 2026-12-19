@@ -39,15 +39,16 @@ class LLVM_LIBRARY_VISIBILITY MipsTargetInfo : public TargetInfo {
   enum DspRevEnum { NoDSP, DSP1, DSP2 } DspRev;
   bool HasMSA;
   bool DisableMadd4;
-  bool UseIndirectJumpHazard;
   bool NoOddSpreg;
   // ISA level and revision from the target features. The level is 1 to 5
   // for MIPS I to MIPS V, 32 or 64 for MIPS32 and MIPS64. The revision is 1
   // to 6 for MIPS32 and MIPS64 and 0 for the older ISAs.
   unsigned ISALevel = 0;
   unsigned ISARev = 0;
-  // MIPS I and the R5900 have no ll and sc.
+  // MIPS I and the R5900 have no ll and sc, so the llsc feature is not on by
+  // default for them. The R5900 has no lld and scd either.
   bool HasLLSC = true;
+  bool HasLLDSCD = true;
 
 protected:
   enum FPModeEnum { FPXX, FP32, FP64 } FPMode;
@@ -63,8 +64,7 @@ public:
       : TargetInfo(Triple), IsMips16(false), IsMicromips(false),
         IsNan2008(false), IsAbs2008(false), IsSingleFloat(false),
         IsNoABICalls(false), CanUseBSDABICalls(false), FloatABI(HardFloat),
-        DspRev(NoDSP), HasMSA(false), DisableMadd4(false),
-        UseIndirectJumpHazard(false), FPMode(FPXX) {
+        DspRev(NoDSP), HasMSA(false), DisableMadd4(false), FPMode(FPXX) {
     TheCXXABI.set(TargetCXXABI::GenericMIPS);
 
     if (Opts.ABI == "purecap") {
@@ -261,6 +261,9 @@ public:
 
     if (IsCHERI)
       Features["chericap"] = true;
+    // MIPS I and the R5900 have no ll and sc.
+    if (getISAForCPU(CPU) != "mips1" && CPU != "r5900")
+      Features["llsc"] = true;
     return TargetInfo::initFeatureMap(Features, Diags, CPU, FeaturesVec);
   }
 
@@ -424,6 +427,7 @@ public:
     bool FpGiven = false;
     bool IsR5900 = false;
     bool CapSizeFeatureFound = false;
+    bool UseLLSC = false;
 
     for (const auto &Feature : Features) {
       if (Feature == "+single-float")
@@ -477,10 +481,10 @@ public:
         IsAbs2008 = false;
       else if (Feature == "+noabicalls")
         IsNoABICalls = true;
-      else if (Feature == "+use-indirect-jump-hazard")
-        UseIndirectJumpHazard = true;
       else if (Feature == "+r5900")
         IsR5900 = true;
+      else if (Feature == "+llsc")
+        UseLLSC = true;
       else if (Feature == "+nooddspreg") {
         NoOddSpreg = true;
         OddSpregGiven = false;
@@ -511,9 +515,12 @@ public:
     }
 
     // Without ll and sc, the backend uses libcalls for atomic operations.
-    HasLLSC = ISALevel != 1 && !IsR5900;
+    HasLLSC = UseLLSC;
+    HasLLDSCD = HasLLSC && !IsR5900;
     if (!HasLLSC)
       MaxAtomicInlineWidth = 0;
+    else if (!HasLLDSCD && MaxAtomicInlineWidth > 32)
+      MaxAtomicInlineWidth = 32;
 
     // Before MIPS32, single-precision arithmetic can't use the odd FPRs when
     // the FPRs are 32 bits wide. The R5900 has 32 single-precision FPRs. Like

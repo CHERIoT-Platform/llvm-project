@@ -46,7 +46,7 @@ class BinaryFile;
 class BitcodeFile;
 class ELFFileBase;
 class SharedFile;
-class InputSectionBase;
+class InputSection;
 class EhInputSection;
 class Defined;
 class Undefined;
@@ -71,7 +71,6 @@ class GotSection;
 class HashTableSection;
 class TgotSection;
 class IgotPltSection;
-class InputSection;
 class IpltSection;
 class MemtagAndroidNote;
 class MemtagGlobalDescriptors;
@@ -231,8 +230,8 @@ private:
   void waitForLTOCleanup();
   void inferIsCheriAbi();
   void inferIsCheriot();
-  template <class ELFT> void link(llvm::opt::InputArgList &args);
-  template <class ELFT> void compileBitcodeFiles(bool skipLinkedOutput);
+  void link(llvm::opt::InputArgList &args);
+  void compileBitcodeFiles(bool skipLinkedOutput);
   // True if we are in --whole-archive and --no-whole-archive.
   bool inWholeArchive = false;
 
@@ -333,7 +332,7 @@ struct Config {
   llvm::SmallVector<uint8_t, 0> buildIdVector;
   llvm::SmallVector<llvm::StringRef, 0> mllvmOpts;
   llvm::cl::LibraryOptionsContext libraryOptions;
-  llvm::MapVector<std::pair<const InputSectionBase *, const InputSectionBase *>,
+  llvm::MapVector<std::pair<const InputSection *, const InputSection *>,
                   uint64_t>
       callGraphProfile;
   bool cmseImplib = false;
@@ -629,14 +628,14 @@ struct SymbolAux {
 struct DuplicateSymbol {
   const Symbol *sym;
   const InputFile *file;
-  InputSectionBase *section;
+  InputSection *section;
   uint64_t value;
 };
 
 struct UndefinedDiag {
   Undefined *sym;
   struct Loc {
-    InputSectionBase *sec;
+    InputSection *sec;
     uint64_t offset;
   };
   SmallVector<Loc, 0> locs;
@@ -784,7 +783,7 @@ struct Ctx : CommonLinkerContext {
   SmallVector<BinaryFile *, 0> binaryFiles;
   SmallVector<BitcodeFile *, 0> bitcodeFiles;
   SmallVector<BitcodeFile *, 0> lazyBitcodeFiles;
-  SmallVector<InputSectionBase *, 0> inputSections;
+  SmallVector<InputSection *, 0> inputSections;
   SmallVector<EhInputSection *, 0> ehInputSections;
 
   SmallVector<SymbolAux, 0> symAux;

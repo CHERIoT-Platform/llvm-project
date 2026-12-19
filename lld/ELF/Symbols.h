@@ -25,7 +25,7 @@ namespace lld::elf {
 class CommonSymbol;
 class Defined;
 class OutputSection;
-class InputSectionBase;
+class InputSection;
 class SharedSymbol;
 class Symbol;
 class Undefined;
@@ -232,10 +232,10 @@ public:
   uint64_t getPltVA(Ctx &) const;
   uint64_t getTgotOffset(Ctx &) const;
   uint64_t getTgotVA(Ctx &) const;
-  uint64_t getMipsCheriCapTableVA(Ctx &ctx, const InputSectionBase *isec,
+  uint64_t getMipsCheriCapTableVA(Ctx &ctx, const InputSection *isec,
 
                                   uint64_t offset) const;
-  uint64_t getMipsCheriCapTableOffset(Ctx &ctx, const InputSectionBase *isec,
+  uint64_t getMipsCheriCapTableOffset(Ctx &ctx, const InputSection *isec,
                                       uint64_t offset) const;
   uint64_t getSize(Ctx &ctx) const;
   OutputSection *getOutputSection() const;
@@ -418,8 +418,7 @@ public:
 class Defined : public Symbol {
 public:
   Defined(InputFile *file, StringRef name, uint8_t binding, uint8_t stOther,
-          uint8_t type, uint64_t value, uint64_t size,
-          InputSectionBase *section)
+          uint8_t type, uint64_t value, uint64_t size, InputSection *section)
       : Symbol(DefinedKind, file, name, binding, stOther, type), value(value),
         size(size), section(section) {}
   void overwrite(Symbol &sym) const;
@@ -439,7 +438,7 @@ public:
 private:
   uint64_t size; // Avoid accessing this directly due to CHERI st_size hack.
 public:
-  InputSectionBase *section;
+  InputSection *section;
 };
 
 // Represents a common symbol.
@@ -586,7 +585,7 @@ template <typename... T> Defined *makeDefined(T &&...args) {
 }
 
 void reportDuplicate(Ctx &, const Symbol &sym, const InputFile *newFile,
-                     InputSectionBase *errSec, uint64_t errOffset);
+                     InputSection *errSec, uint64_t errOffset);
 void maybeWarnUnorderableSymbol(Ctx &, const Symbol *sym);
 bool computeIsPreemptible(Ctx &, const Symbol &sym);
 void parseVersionAndComputeIsPreemptible(Ctx &);

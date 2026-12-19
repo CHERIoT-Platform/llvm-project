@@ -123,7 +123,7 @@ CheriCapRelocsSection::CheriCapRelocsSection(Ctx &ctx, StringRef name)
 }
 
 SymbolAndOffset SymbolAndOffset::fromSectionWithOffset(
-    Ctx &ctx, InputSectionBase *isec, int64_t offset,
+    Ctx &ctx, InputSection *isec, int64_t offset,
     const SymbolAndOffset *Default) {
   Symbol *fallbackResult = nullptr;
   assert((int64_t)offset >= 0);
@@ -156,8 +156,8 @@ SymbolAndOffset SymbolAndOffset::fromSectionWithOffset(
     // worst case we fall back to the section + offset
     // Don't warn if the relocation is against an anonymous string constant
     // since clang won't emit a symbol (and no size) for those
-    if (!isec->name.starts_with(".rodata.str")) {
-      Warn(ctx) << "Could not find a real symbol for " << isec->name << "+0x"
+    if (!isec->name().starts_with(".rodata.str")) {
+      Warn(ctx) << "Could not find a real symbol for " << isec->name() << "+0x"
                 << utohexstr(offset) << " in " << toStr(ctx, isec->file);
     }
     // Could not find a symbol -> return section+offset
@@ -171,13 +171,13 @@ SymbolAndOffset SymbolAndOffset::fromSectionWithOffset(
 SymbolAndOffset SymbolAndOffset::findRealSymbol(Ctx &ctx) const {
   // If we only have a section, see if we can resolve section+offset to a
   // symbol (that may have been added later).
-  if (auto *ISB = dyn_cast<InputSectionBase *>(symOrSec)) {
+  if (auto *ISB = dyn_cast<InputSection *>(symOrSec)) {
     return SymbolAndOffset::fromSectionWithOffset(ctx, ISB, offset, this);
   }
   auto s = cast<Symbol *>(symOrSec);
   if (!s->isSection()) return *this;
   if (Defined *definedSym = dyn_cast<Defined>(s)) {
-    if (auto *isec = dyn_cast<InputSectionBase>(definedSym->section)) {
+    if (auto *isec = definedSym->section; isec && isec->isDirectToOS()) {
       return SymbolAndOffset::fromSectionWithOffset(ctx, isec, offset, this);
     }
   }
@@ -210,7 +210,7 @@ SymbolAndOffset SymbolAndOffset::findSymbolForCapabilityRelocation(
     bestMatch = newMatch;
     bestSize = bestMatch->getSize(ctx);
   };
-  if (auto *isec = dyn_cast_or_null<InputSectionBase>(self->section)) {
+  if (auto *isec = self->section; isec && isec->isDirectToOS()) {
     if (!isec->file || isec->file->isInternal()) return *this;
     for (Symbol *b : isec->file->getSymbols()) {
       if (auto *d = dyn_cast<Defined>(b)) {
@@ -244,8 +244,8 @@ std::string CheriCapRelocLocation::toString(Ctx &ctx) const {
 }
 
 void CheriCapRelocsSection::addReloc(
-    InputSectionBase &isec, uint64_t offsetInSec,
-    llvm::PointerUnion<Symbol *, InputSectionBase *> symOrSec, int64_t addend,
+    InputSection &isec, uint64_t offsetInSec,
+    llvm::PointerUnion<Symbol *, InputSection *> symOrSec, int64_t addend,
     RelExpr expr, RelType type) {
   Symbol *sym = dyn_cast<Symbol *>(symOrSec);
   CheriCapRelocLocation loc{&isec, offsetInSec};
@@ -299,7 +299,7 @@ void CheriCapRelocsSection::addReloc(
 
 static uint64_t getTargetSize(Ctx &ctx, const CheriCapRelocLocation &location,
                               const SymbolAndOffset &target) {
-  if (InputSectionBase *isec = dyn_cast<InputSectionBase *>(target.symOrSec))
+  if (InputSection *isec = dyn_cast<InputSection *>(target.symOrSec))
     return isec->getSize();
 
   uint64_t targetSize = target.sym()->getSize(ctx);
@@ -339,7 +339,7 @@ static uint64_t getTargetSize(Ctx &ctx, const CheriCapRelocLocation &location,
     // target section is .rodata.str
     if (Defined *definedSym = dyn_cast<Defined>(targetSym)) {
       if (definedSym->isSection() &&
-          definedSym->section->name.starts_with(".rodata.str")) {
+          definedSym->section->name().starts_with(".rodata.str")) {
         warnAboutUnknownSize = false;
       }
     }
@@ -426,7 +426,7 @@ static CapRelocType getTargetType(Ctx &ctx, const SymbolAndOffset &target) {
     isTls = s->isTls();
     os = s->getOutputSection();
   } else {
-    InputSectionBase *isec = cast<InputSectionBase *>(target.symOrSec);
+    InputSection *isec = cast<InputSection *>(target.symOrSec);
     isFunc = (isec->flags & SHF_EXECINSTR) != 0;
     isGnuIFunc = false;
     isTls = isec->type == STT_TLS;
@@ -512,7 +512,7 @@ void CheriCapRelocsSection::writeToImpl(uint8_t *buf) {
     if (isa<Symbol *>(realTarget.symOrSec))
       targetVA = realTarget.sym()->getVA(ctx, 0);
     else {
-      InputSectionBase *isec = cast<InputSectionBase *>(realTarget.symOrSec);
+      InputSection *isec = cast<InputSection *>(realTarget.symOrSec);
       targetVA = isec->getVA(0);
     }
     uint64_t targetSize = getTargetSize(ctx, location, realTarget);
@@ -583,14 +583,14 @@ void MipsCheriCapTableSection::writeTo(uint8_t *buf) {
   ctx.target->relocateAlloc(*this, buf);
 }
 
-static Defined *findMatchingFunction(const InputSectionBase *isec,
+static Defined *findMatchingFunction(const InputSection *isec,
                                      uint64_t symOffset) {
   return isec->getEnclosingFunction(symOffset);
 }
 
 MipsCheriCapTableSection::CaptableMap &
 MipsCheriCapTableSection::getCaptableMapForFileAndOffset(
-    const InputSectionBase *isec, uint64_t offset) {
+    const InputSection *isec, uint64_t offset) {
   if (LLVM_LIKELY(ctx.arg.capTableScope == CapTableScopePolicy::All))
     return globalEntries;
   if (ctx.arg.capTableScope == CapTableScopePolicy::File) {
@@ -612,7 +612,7 @@ MipsCheriCapTableSection::getCaptableMapForFileAndOffset(
 }
 
 void MipsCheriCapTableSection::addEntry(Symbol &sym, RelExpr expr,
-                                        InputSectionBase *isec,
+                                        InputSection *isec,
                                         uint64_t offset) {
   // FIXME: can this be called from multiple threads?
   CapTableIndex idx;
@@ -688,7 +688,7 @@ void MipsCheriCapTableSection::addTlsEntry(Symbol &sym) {
 }
 
 uint32_t MipsCheriCapTableSection::getIndex(const Symbol &sym,
-                                            const InputSectionBase *isec,
+                                            const InputSection *isec,
                                             uint64_t offset) const {
   assert(valuesAssigned && "getIndex called before index assignment");
   const CaptableMap &entries =
@@ -946,7 +946,7 @@ size_t MipsCheriCapTableMappingSection::getSize() const {
   if (!isNeeded()) return 0;
   size_t count = 0;
   if (!ctx.in.symTab) {
-    error("Cannot use " + this->name + " without .symtab section!");
+    error("Cannot use " + this->name() + " without .symtab section!");
     return 0;
   }
   for (const SymbolTableEntry &ste : ctx.in.symTab->getSymbols()) {
@@ -961,7 +961,7 @@ void MipsCheriCapTableMappingSection::writeTo(uint8_t *buf) {
   if (!ctx.in.mipsCheriCapTable)
     return;
   if (!ctx.in.symTab) {
-    error("Cannot write " + this->name + " without .symtab section!");
+    error("Cannot write " + this->name() + " without .symtab section!");
     return;
   }
 

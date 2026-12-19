@@ -85,8 +85,10 @@ def main():
                         help="Path for the shared directory on the remote system")
     parser.add_argument("--codesign_identity", type=str, required=False, default=None)
     parser.add_argument("--env", type=str, nargs="*", required=False, default=[])
-    parser.add_argument("--prepend_env", type=str, nargs="*", required=False, default=[])
-    parser.add_argument("-v", "--verbose", action='store_true')
+    parser.add_argument(
+        "--prepend_env", type=str, nargs="*", required=False, default=[]
+    )
+    parser.add_argument("-v", "--verbose", action="store_true")
     parser.add_argument("command", nargs=argparse.ONE_OR_MORE)
     args = parser.parse_args()
     commandLine = args.command
@@ -124,7 +126,7 @@ def main():
         universal_newlines=True,
         check=True,
         capture_output=True,
-        stdin=subprocess.DEVNULL
+        stdin=subprocess.DEVNULL,
     ).stdout.strip()
 
     # HACK:

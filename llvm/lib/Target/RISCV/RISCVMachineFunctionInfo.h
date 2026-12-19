@@ -317,6 +317,10 @@ public:
   CHERIoTImportedObjectSet &getCheriotImportedObjects() {
     return ImportedObjects;
   }
+
+  bool hasStackProbing() const { return StackProbeSize != 0; }
+
+  int64_t getStackProbeSize() const { return StackProbeSize; }
 };
 
 } // end namespace llvm

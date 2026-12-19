@@ -403,8 +403,7 @@ void ProvenanceSourceChecker::propagateProvenanceInfo(ExplodedNode *N,
   SVal ResVal = C.getSVal(E);
   if (ResVal.isUnknown()) {
     const StackFrame *SF = C.getStackFrame();
-    ResVal = C.getSValBuilder().conjureSymbolVal(
-        nullptr, C.getCFGElementRef(), SF, E->getType(), C.blockCount());
+    ResVal = C.getSValBuilder().conjureSymbolVal(E->getType());
     State = State->BindExpr(E, SF, ResVal);
   }
 

@@ -98,10 +98,10 @@ std::string elf::verboseToString(Ctx &ctx, const Symbol *b, uint64_t symOffset) 
     msg += "(in PLT) ";
 
   const elf::Defined* dr = dyn_cast<elf::Defined>(b);
-  elf::InputSectionBase* isec = nullptr;
+  elf::InputSection* isec = nullptr;
   if (dr && dr->section) {
     symOffset = dr->isSection() ? symOffset : dr->section->getOffset(dr->value);
-    if (dr->section->kind() != elf::InputSectionBase::Anchor)
+    if (dr->section->kind() != elf::InputSection::Anchor)
       isec = dr->section;
   }
   std::string name = toStr(ctx, *b);
@@ -110,7 +110,7 @@ std::string elf::verboseToString(Ctx &ctx, const Symbol *b, uint64_t symOffset) 
       if (isec) {
         name = isec->getLocation(symOffset);
       } else {
-        name = (dr->section->name + "+0x" + utohexstr(symOffset)).str();
+        name = (dr->section->name() + "+0x" + utohexstr(symOffset)).str();
       }
     } else if (elf::OutputSection* os = b->getOutputSection()) {
       name = (os->name + "+(unknown offset)").str();
@@ -137,7 +137,7 @@ static uint64_t getSymVA(Ctx &ctx, const Symbol &sym, int64_t addend) {
   switch (sym.kind()) {
   case Symbol::DefinedKind: {
     auto &d = cast<Defined>(sym);
-    InputSectionBase *isec = d.section;
+    InputSection *isec = d.section;
 
     // This is an absolute symbol.
     if (!isec)
@@ -277,14 +277,14 @@ uint64_t Symbol::getTgotOffset(Ctx &ctx) const {
   return getTgotIdx(ctx) * ctx.target->gotEntrySize;
 }
 
-uint64_t Symbol::getMipsCheriCapTableVA(Ctx &ctx, const InputSectionBase *isec,
+uint64_t Symbol::getMipsCheriCapTableVA(Ctx &ctx, const InputSection *isec,
                                         uint64_t offset) const {
   return ctx.sym.mipsCheriCapabilityTable->getVA(ctx) +
          getMipsCheriCapTableOffset(ctx, isec, offset);
 }
 
 uint64_t Symbol::getMipsCheriCapTableOffset(Ctx &ctx,
-                                            const InputSectionBase *isec,
+                                            const InputSection *isec,
                                             uint64_t offset) const {
   return ctx.arg.capabilitySize *
          ctx.in.mipsCheriCapTable->getIndex(*this, isec, offset);
@@ -443,7 +443,7 @@ void elf::maybeWarnUnorderableSymbol(Ctx &ctx, const Symbol *sym) {
   if (auto *d = dyn_cast<Defined>(sym)) {
     if (!d->section)
       report(": unable to order absolute symbol: ");
-    else if (d->section->kind() == InputSectionBase::Anchor)
+    else if (d->section->kind() == InputSection::Anchor)
       report(": unable to order synthetic symbol: ");
     else if (!d->section->isLive())
       report(": unable to order discarded symbol: ");
@@ -661,7 +661,7 @@ bool Symbol::shouldReplace(Ctx &ctx, const Defined &other) const {
 }
 
 void elf::reportDuplicate(Ctx &ctx, const Symbol &sym, const InputFile *newFile,
-                          InputSectionBase *errSec, uint64_t errOffset) {
+                          InputSection *errSec, uint64_t errOffset) {
   if (ctx.arg.allowMultipleDefinition)
     return;
   // In glibc<2.32, crti.o has .gnu.linkonce.t.__x86.get_pc_thunk.bx, which

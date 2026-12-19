@@ -1709,6 +1709,10 @@ public:
   Type *getAllocationType() const {
     return getRetAttr(Attribute::ElementType).getValueAsType();
   }
+
+  Align getAlign() const {
+    return getAttributes().getRetAttrs().getAlignment().valueOrOne();
+  }
 };
 
 class StructuredGEPInst : public IntrinsicInst {

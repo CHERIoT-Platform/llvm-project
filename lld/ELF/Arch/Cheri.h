@@ -16,7 +16,7 @@ namespace elf {
 
 struct SymbolAndOffset {
 public:
-  SymbolAndOffset(llvm::PointerUnion<Symbol *, InputSectionBase *> s, int64_t o)
+  SymbolAndOffset(llvm::PointerUnion<Symbol *, InputSection *> s, int64_t o)
       : symOrSec(s), offset(o) {
     assert(s && "Should not be null");
   }
@@ -28,7 +28,7 @@ public:
     SymbolAndOffset resolved = findRealSymbol(ctx);
     if (auto *S = dyn_cast<Symbol*>(resolved.symOrSec))
       return lld::elf::verboseToString(ctx, S, offset);
-    return cast<InputSectionBase *>(resolved.symOrSec)->getLocation(offset);
+    return cast<InputSection *>(resolved.symOrSec)->getLocation(offset);
   }
   // for __cap_relocs against local symbols clang emits section+offset instead
   // of the local symbol so that it still works even if the local symbol table
@@ -42,16 +42,16 @@ public:
     return symOrSec == other.symOrSec && offset == other.offset;
   }
 
-  llvm::PointerUnion<Symbol *, InputSectionBase *> symOrSec = nullptr;
+  llvm::PointerUnion<Symbol *, InputSection *> symOrSec = nullptr;
   int64_t offset = 0;
 private:
   static SymbolAndOffset
-  fromSectionWithOffset(Ctx &ctx, InputSectionBase *isec, int64_t offset,
+  fromSectionWithOffset(Ctx &ctx, InputSection *isec, int64_t offset,
                         const SymbolAndOffset *Default = nullptr);
 };
 
 struct CheriCapRelocLocation {
-  InputSectionBase *section;
+  InputSection *section;
   uint64_t offset;
   bool operator==(const CheriCapRelocLocation &other) const {
     return section == other.section && offset == other.offset;
@@ -81,20 +81,20 @@ public:
   bool isNeeded() const override { return !relocsMap.empty(); }
   size_t getSize() const override { return relocsMap.size() * entsize; }
   void writeTo(uint8_t *buf) override;
-  void addReloc(InputSectionBase &isec, uint64_t offsetInSec, Symbol &sym,
+  void addReloc(InputSection &isec, uint64_t offsetInSec, Symbol &sym,
                 int64_t addend, RelExpr expr, RelType type) {
     addReloc(isec, offsetInSec, &sym, addend, expr, type);
   }
-  void addReloc(InputSectionBase &isec, uint64_t offsetInSec,
-                InputSectionBase &targetSec, int64_t addend, RelExpr expr,
+  void addReloc(InputSection &isec, uint64_t offsetInSec,
+                InputSection &targetSec, int64_t addend, RelExpr expr,
                 RelType type) {
     addReloc(isec, offsetInSec, &targetSec, addend, expr, type);
   }
 
 private:
   template <class ELFT> void writeToImpl(uint8_t *);
-  void addReloc(InputSectionBase &isec, uint64_t offsetInSec,
-                llvm::PointerUnion<Symbol *, InputSectionBase *> symOrSec,
+  void addReloc(InputSection &isec, uint64_t offsetInSec,
+                llvm::PointerUnion<Symbol *, InputSection *> symOrSec,
                 int64_t addend, RelExpr expr, RelType type);
   bool addEntry(CheriCapRelocLocation loc, CheriCapReloc relocation) {
     auto it = relocsMap.insert(std::make_pair(loc, relocation));
@@ -192,12 +192,12 @@ public:
   void addConstant(Ctx &ctx, const Relocation &r) { addReloc(ctx, r); }
   // InputFile and Offset is needed in order to implement per-file/per-function
   // tables
-  void addEntry(Symbol &sym, RelExpr expr, InputSectionBase *isec,
+  void addEntry(Symbol &sym, RelExpr expr, InputSection *isec,
                 uint64_t offset);
   void addDynTlsEntry(Symbol &sym);
   void addTlsIndex();
   void addTlsEntry(Symbol &sym);
-  uint32_t getIndex(const Symbol &sym, const InputSectionBase *isec,
+  uint32_t getIndex(const Symbol &sym, const InputSection *isec,
                     uint64_t offset) const;
   uint32_t getDynTlsOffset(const Symbol &sym) const;
   uint32_t getTlsIndexOffset() const;
@@ -243,7 +243,7 @@ private:
   /// be inserted. Usually this will just be the GlobalEntries map, but when
   /// compiling with the experimental per-function/per-file captables it will
   /// return a reference to the file/function that matches InputFile+Offset
-  CaptableMap &getCaptableMapForFileAndOffset(const InputSectionBase *isec,
+  CaptableMap &getCaptableMapForFileAndOffset(const InputSection *isec,
                                               uint64_t offset);
   size_t nonTlsEntryCount() const {
     size_t totalCount = globalEntries.size();

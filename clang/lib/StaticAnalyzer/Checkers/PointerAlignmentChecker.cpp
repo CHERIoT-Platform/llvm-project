@@ -828,8 +828,7 @@ void PointerAlignmentChecker::checkPostStmt(const CastExpr *CE,
   if (DstTZC < SrcTZC) {
     if (DstVal.isUnknown()) {
       const StackFrame *SF = C.getStackFrame();
-      DstVal = C.getSValBuilder().conjureSymbolVal(
-          nullptr, C.getCFGElementRef(), SF, CE->getType(), C.blockCount());
+      DstVal = C.getSValBuilder().conjureSymbolVal(CE->getType());
       State = State->BindExpr(CE, SF, DstVal);
     }
     if (SymbolRef Sym = DstVal.getAsSymbol()) {
@@ -953,8 +952,7 @@ void PointerAlignmentChecker::checkPostStmt(const BinaryOperator *BO,
 
   if (ResVal.isUnknown()) {
     const StackFrame *SF = C.getStackFrame();
-    ResVal = C.getSValBuilder().conjureSymbolVal(
-        nullptr, C.getCFGElementRef(), SF, BO->getType(), C.blockCount());
+    ResVal = C.getSValBuilder().conjureSymbolVal(BO->getType());
     State = State->BindExpr(BO, SF, ResVal);
   }
   State = State->set<TrailingZerosMap>(ResVal.getAsSymbol(), Res);

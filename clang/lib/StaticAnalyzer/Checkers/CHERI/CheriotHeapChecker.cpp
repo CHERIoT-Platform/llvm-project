@@ -865,7 +865,7 @@ void CheriotHeapChecker::postCXXCheckPointer(const CallEvent &Call,
   // In order to have separate properties on the pointe post-check_pointer,
   // we have to conjure a new value and copy over some properties.
   SVal Checked =
-      C.getSValBuilder().conjureSymbolVal(Call, PtrTy, C.blockCount(), this);
+      C.getSValBuilder().conjureSymbolVal(PtrTy, this);
   SymbolRef CheckedSym = Checked.getAsLocSymbol();
   assert(CheckedSym && "a conjured pointer value is always symbolic");
 

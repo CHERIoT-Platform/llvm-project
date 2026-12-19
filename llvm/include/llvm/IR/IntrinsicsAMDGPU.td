@@ -1897,6 +1897,7 @@ def int_amdgcn_s_buffer_prefetch_data : AMDGPUSBufferPrefetch,
 
 // Uses that do not set the done bit should set IntrWriteMem on the
 // call site.
+let TargetFeatures = "export-insts" in
 def int_amdgcn_exp : DefaultAttrsIntrinsic <[], [
   llvm_i32_ty,       // tgt,
   llvm_i32_ty,       // en
@@ -1912,6 +1913,7 @@ def int_amdgcn_exp : DefaultAttrsIntrinsic <[], [
 >;
 
 // exp with row_en bit set. Only supported on GFX11+.
+let TargetFeatures = "export-insts" in
 def int_amdgcn_exp_row : DefaultAttrsIntrinsic <[], [
   llvm_i32_ty,       // tgt,
   llvm_i32_ty,       // en
@@ -1926,7 +1928,7 @@ def int_amdgcn_exp_row : DefaultAttrsIntrinsic <[], [
 >;
 
 // exp with compr bit set. Not supported on GFX11+.
-let TargetFeatures = "-gfx11-insts" in
+let TargetFeatures = "export-insts,-gfx11-insts" in
 def int_amdgcn_exp_compr : DefaultAttrsIntrinsic <[], [
   llvm_i32_ty,       // tgt,
   llvm_i32_ty,       // en
@@ -1938,10 +1940,12 @@ def int_amdgcn_exp_compr : DefaultAttrsIntrinsic <[], [
    ImmArg<ArgIndex<5>>, IntrWriteMem, IntrInaccessibleMemOnly]
 >;
 
+let TargetFeatures = "buffer-wbinvl1-insts,-ci-insts" in
 def int_amdgcn_buffer_wbinvl1_sc :
   ClangBuiltin<"__builtin_amdgcn_buffer_wbinvl1_sc">,
   DefaultAttrsIntrinsic<[], [], [IntrNoMem, IntrHasSideEffects]>;
 
+let TargetFeatures = "buffer-wbinvl1-insts" in
 def int_amdgcn_buffer_wbinvl1 :
   ClangBuiltin<"__builtin_amdgcn_buffer_wbinvl1">,
   DefaultAttrsIntrinsic<[], [], [IntrNoMem, IntrHasSideEffects]>;
@@ -2516,6 +2520,7 @@ def int_amdgcn_s_dcache_inv_vol :
   ClangBuiltin<"__builtin_amdgcn_s_dcache_inv_vol">,
   DefaultAttrsIntrinsic<[], [], [IntrNoMem, IntrHasSideEffects]>;
 
+let TargetFeatures = "buffer-wbinvl1-insts,ci-insts" in
 def int_amdgcn_buffer_wbinvl1_vol :
   ClangBuiltin<"__builtin_amdgcn_buffer_wbinvl1_vol">,
   DefaultAttrsIntrinsic<[], [], [IntrNoMem, IntrHasSideEffects]>;

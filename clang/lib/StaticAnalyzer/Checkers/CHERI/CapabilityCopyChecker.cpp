@@ -348,8 +348,7 @@ bool handleAlignmentCheck(const BinaryOperator *BO, ProgramStateRef State,
   SVal AndVal = C.getSVal(BO);
   if (AndVal.isUnknown()) {
     const StackFrame *SF = C.getStackFrame();
-    AndVal = C.getSValBuilder().conjureSymbolVal(nullptr, C.getCFGElementRef(), SF,
-                                                 BO->getType(), C.blockCount());
+    AndVal = C.getSValBuilder().conjureSymbolVal(BO->getType());
     State = State->BindExpr(BO, SF, AndVal);
   }
 

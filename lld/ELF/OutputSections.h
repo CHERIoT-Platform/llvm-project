@@ -83,7 +83,7 @@ public:
   // Sections accessed using PCC on CHERI architectures.
   std::atomic<bool> cheriPcc{false};
 
-  void recordSection(InputSectionBase *isec);
+  void recordSection(InputSection *isec);
   void commitSection(InputSection *isec);
   void finalizeInputSections();
 
@@ -138,7 +138,7 @@ public:
   void checkDynRelAddends(Ctx &);
   template <class ELFT> void maybeCompress(Ctx &);
 
-  void sort(llvm::function_ref<int(InputSectionBase *s)> order);
+  void sort(llvm::function_ref<int(InputSection *s)> order);
   void sortInitFini();
   void sortCtorsDtors();
 
@@ -150,7 +150,7 @@ public:
 
   // A section at offset 0 that is in no input section list. Symbols relative to
   // the output section are defined in it; offset -1 is the end.
-  InputSectionBase anchor;
+  InputSection anchor;
 
 private:
   SmallVector<InputSection *, 0> storage;

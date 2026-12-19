@@ -245,8 +245,7 @@ void AllocationChecker::checkPostStmt(const CastExpr *CE,
   if (MR->getAs<ElementRegion>() && (!DMR || !DMR->getAs<ElementRegion>())) {
     if (DstVal.isUnknown()) {
       const StackFrame *SF = C.getStackFrame();
-      DstVal = C.getSValBuilder().conjureSymbolVal(
-          nullptr, C.getCFGElementRef(), SF, CE->getType(), C.blockCount());
+      DstVal = C.getSValBuilder().conjureSymbolVal(CE->getType());
       State = State->BindExpr(CE, SF, DstVal);
       DMR = DstVal.getAsRegion();
     }

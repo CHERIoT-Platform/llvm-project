@@ -44,9 +44,8 @@ public:
   void writePltHeader(uint8_t *buf) const override;
   void writePlt(uint8_t *buf, const Symbol &sym,
                 uint64_t pltEntryAddr) const override;
-  void scanSectionImpl(InputSectionBase &, ArrayRef<ELF64LE::Rela>,
-                       unsigned shard);
-  void scanSection(InputSectionBase &, unsigned shard) override;
+  void scanSectionImpl(InputSection &, ArrayRef<ELF64LE::Rela>, unsigned shard);
+  void scanSection(InputSection &, unsigned shard) override;
   RelType getDynRel(RelType type) const override;
   RelExpr getRelExpr(RelType type, const Symbol &s,
                      const uint8_t *loc) const override;
@@ -501,7 +500,7 @@ RelExpr RISCV::getRelExpr(const RelType type, const Symbol &s,
  *  - All CGP-relative CHERIOT1_COMPARTMENT_LO_S relocations are represented as
  *    R_RISCV_CHERIOT1_COMPARTMENT_LO_S.
  */
-static bool rewriteCheriotLowRelocs(Ctx &ctx, InputSectionBase &sec) {
+static bool rewriteCheriotLowRelocs(Ctx &ctx, InputSection &sec) {
   bool modified = false;
   for (Relocation &r :sec.relocations ) {
     if ((r.type == INTERNAL_RISCV_CHERIOT1_COMPARTMENT_CODE_HI ||
@@ -566,7 +565,7 @@ static bool rewriteCheriotLowRelocs(Ctx &ctx, InputSectionBase &sec) {
   return modified;
 }
 
-void RISCV::scanSectionImpl(InputSectionBase &sec, ArrayRef<ELF64LE::Rela> rels,
+void RISCV::scanSectionImpl(InputSection &sec, ArrayRef<ELF64LE::Rela> rels,
                             unsigned shard) {
   RelocScan rs(ctx, &sec, shard);
   // Many relocations end up in sec.relocations.
@@ -806,7 +805,7 @@ void RISCV::scanSectionImpl(InputSectionBase &sec, ArrayRef<ELF64LE::Rela> rels,
     rewriteCheriotLowRelocs(ctx, sec);
 }
 
-void RISCV::scanSection(InputSectionBase &sec, unsigned shard) {
+void RISCV::scanSection(InputSection &sec, unsigned shard) {
   elf::scanSection1(*this, sec, shard);
 }
 
@@ -1275,14 +1274,14 @@ void elf::initSymbolAnchors(Ctx &ctx) {
     if (!(osec->flags & SHF_EXECINSTR))
       continue;
     for (InputSection *sec : getInputSections(*osec, storage)) {
-      if (isa<SyntheticSection>(sec))
+      if (!sec->shndx)
         continue;
-      sec->relaxAux = make<RelaxAux>();
+      auto *aux = make<RelaxAux>();
+      aux->origSize = sec->size;
+      sec->setRelaxAux(aux);
       if (sec->relocs().size()) {
-        sec->relaxAux->relocDeltas =
-            std::make_unique<uint32_t[]>(sec->relocs().size());
-        sec->relaxAux->relocTypes =
-            std::make_unique<RelType[]>(sec->relocs().size());
+        aux->relocDeltas = std::make_unique<uint32_t[]>(sec->relocs().size());
+        aux->relocTypes = std::make_unique<RelType[]>(sec->relocs().size());
       }
     }
   }
@@ -1296,12 +1295,11 @@ void elf::initSymbolAnchors(Ctx &ctx) {
   //
   // `relaxAux->anchors` may contain duplicate symbols, but that is fine.
   auto addAnchor = [&ctx](Defined *d) {
-    if (auto *sec = dyn_cast_or_null<InputSection>(d->section))
-      if (sec->flags & SHF_EXECINSTR && sec->relaxAux) {
+    if (auto *sec = d->section; sec && sec->isDirectToOS())
+      if (RelaxAux *aux = sec->relaxAux(); aux && sec->flags & SHF_EXECINSTR) {
         // If sec is discarded, relaxAux will be nullptr.
-        sec->relaxAux->anchors.push_back({d->value, d, false});
-        sec->relaxAux->anchors.push_back(
-              {d->value + d->getSize(ctx), d, true});
+        aux->anchors.push_back({d->value, d, false});
+        aux->anchors.push_back({d->value + d->getSize(ctx), d, true});
       }
   };
   for (InputFile *file : ctx.objectFiles)
@@ -1322,9 +1320,10 @@ void elf::initSymbolAnchors(Ctx &ctx) {
     if (!(osec->flags & SHF_EXECINSTR))
       continue;
     for (InputSection *sec : getInputSections(*osec, storage)) {
-      if (!sec->relaxAux)
+      RelaxAux *aux = sec->relaxAux();
+      if (!aux)
         continue;
-      llvm::sort(sec->relaxAux->anchors, [](auto &a, auto &b) {
+      llvm::sort(aux->anchors, [](auto &a, auto &b) {
         return std::make_pair(a.offset, a.end) <
                std::make_pair(b.offset, b.end);
       });
@@ -1335,6 +1334,7 @@ void elf::initSymbolAnchors(Ctx &ctx) {
 // Relax R_RISCV_CALL/R_RISCV_CALL_PLT auipc+jalr to c.j, c.jal, or jal.
 static void relaxCall(Ctx &ctx, const InputSection &sec, size_t i, uint64_t loc,
                       Relocation &r, uint32_t &remove) {
+  RelaxAux &aux = *sec.relaxAux();
   const bool rvc = sec.file->eflags & EF_RISCV_RVC;
   const Symbol &sym = *r.sym;
   const uint64_t insnPair = read64le(sec.content().data() + r.offset);
@@ -1346,17 +1346,17 @@ static void relaxCall(Ctx &ctx, const InputSection &sec, size_t i, uint64_t loc,
   // When the caller specifies the old value of `remove`, disallow its
   // increment.
   if (remove >= 6 && rvc && isInt<12>(displace) && rd == X_X0) {
-    sec.relaxAux->relocTypes[i] = R_RISCV_RVC_JUMP;
-    sec.relaxAux->writes.push_back(0xa001); // c.[c]j
+    aux.relocTypes[i] = R_RISCV_RVC_JUMP;
+    aux.writes.push_back(0xa001); // c.[c]j
     remove = 6;
   } else if (remove >= 6 && rvc && isInt<12>(displace) && rd == X_RA &&
              !ctx.arg.is64) { // RV32C only
-    sec.relaxAux->relocTypes[i] = R_RISCV_RVC_JUMP;
-    sec.relaxAux->writes.push_back(0x2001); // c.jal
+    aux.relocTypes[i] = R_RISCV_RVC_JUMP;
+    aux.writes.push_back(0x2001); // c.jal
     remove = 6;
   } else if (remove >= 4 && isInt<21>(displace)) {
-    sec.relaxAux->relocTypes[i] = R_RISCV_JAL;
-    sec.relaxAux->writes.push_back(0x6f | rd << 7); // [c]jal
+    aux.relocTypes[i] = R_RISCV_JAL;
+    aux.writes.push_back(0x6f | rd << 7); // [c]jal
     remove = 4;
   } else {
     remove = 0;
@@ -1366,6 +1366,7 @@ static void relaxCall(Ctx &ctx, const InputSection &sec, size_t i, uint64_t loc,
 // Relax local-exec TLS when hi20 is zero.
 static void relaxTlsLe(Ctx &ctx, const InputSection &sec, size_t i,
                        uint64_t loc, Relocation &r, uint32_t &remove) {
+  RelaxAux &aux = *sec.relaxAux();
   uint64_t val = r.sym->getVA(ctx, r.addend);
   if (hi20(val) != 0)
     return;
@@ -1374,40 +1375,41 @@ static void relaxTlsLe(Ctx &ctx, const InputSection &sec, size_t i,
   case R_RISCV_TPREL_HI20:
   case R_RISCV_TPREL_ADD:
     // Remove lui rd, %tprel_hi(x) and add rd, rd, tp, %tprel_add(x).
-    sec.relaxAux->relocTypes[i] = R_RISCV_RELAX;
+    aux.relocTypes[i] = R_RISCV_RELAX;
     remove = 4;
     break;
   case R_RISCV_TPREL_LO12_I:
     // addi rd, rd, %tprel_lo(x) => addi rd, tp, st_value(x)
-    sec.relaxAux->relocTypes[i] = R_RISCV_32;
+    aux.relocTypes[i] = R_RISCV_32;
     insn = (insn & ~(31 << 15)) | (X_TP << 15);
-    sec.relaxAux->writes.push_back(setLO12_I(insn, val));
+    aux.writes.push_back(setLO12_I(insn, val));
     break;
   case R_RISCV_TPREL_LO12_S:
     // sw rs, %tprel_lo(x)(rd) => sw rs, st_value(x)(rd)
-    sec.relaxAux->relocTypes[i] = R_RISCV_32;
+    aux.relocTypes[i] = R_RISCV_32;
     insn = (insn & ~(31 << 15)) | (X_TP << 15);
-    sec.relaxAux->writes.push_back(setLO12_S(insn, val));
+    aux.writes.push_back(setLO12_S(insn, val));
     break;
   }
 }
 
 static void relaxHi20Lo12(Ctx &ctx, const InputSection &sec, size_t i,
                           uint64_t loc, Relocation &r, uint32_t &remove) {
+  RelaxAux &aux = *sec.relaxAux();
 
   // Fold into use of x0+offset
   if (isInt<12>(r.sym->getVA(ctx, r.addend))) {
     switch (r.type) {
     case R_RISCV_HI20:
       // Remove lui rd, %hi20(x).
-      sec.relaxAux->relocTypes[i] = R_RISCV_RELAX;
+      aux.relocTypes[i] = R_RISCV_RELAX;
       remove = 4;
       break;
     case R_RISCV_LO12_I:
-      sec.relaxAux->relocTypes[i] = INTERNAL_R_RISCV_X0REL_I;
+      aux.relocTypes[i] = INTERNAL_R_RISCV_X0REL_I;
       break;
     case R_RISCV_LO12_S:
-      sec.relaxAux->relocTypes[i] = INTERNAL_R_RISCV_X0REL_S;
+      aux.relocTypes[i] = INTERNAL_R_RISCV_X0REL_S;
       break;
     }
     return;
@@ -1423,14 +1425,14 @@ static void relaxHi20Lo12(Ctx &ctx, const InputSection &sec, size_t i,
   switch (r.type) {
   case R_RISCV_HI20:
     // Remove lui rd, %hi20(x).
-    sec.relaxAux->relocTypes[i] = R_RISCV_RELAX;
+    aux.relocTypes[i] = R_RISCV_RELAX;
     remove = 4;
     break;
   case R_RISCV_LO12_I:
-    sec.relaxAux->relocTypes[i] = INTERNAL_R_RISCV_GPREL_I;
+    aux.relocTypes[i] = INTERNAL_R_RISCV_GPREL_I;
     break;
   case R_RISCV_LO12_S:
-    sec.relaxAux->relocTypes[i] = INTERNAL_R_RISCV_GPREL_S;
+    aux.relocTypes[i] = INTERNAL_R_RISCV_GPREL_S;
     break;
   }
 }
@@ -1450,42 +1452,42 @@ static void relaxCGP(Ctx &ctx, const InputSection &sec, size_t i, uint64_t loc,
     switch (r.type) {
     case INTERNAL_RISCV_CHERIOT1_COMPARTMENT_DATA_HI: {
       // AUICGP rd, sym --> AUIPCC rd, hi(got(sym))
-      sec.relaxAux->relocTypes[i] =
+      sec.relaxAux()->relocTypes[i] =
           INTERNAL_RISCV_CHERIOT1_COMPARTMENT_PCCREL_HI;
       uint32_t insn = read32le(sec.content().data() + r.offset);
       uint32_t auipcc = (insn & ~0x7f) | AUIPCC;
-      sec.relaxAux->writes.push_back(auipcc);
+      sec.relaxAux()->writes.push_back(auipcc);
       break;
     }
     case INTERNAL_RISCV_CHERIOT1_COMPARTMENT_DATA_HI_NOP: {
       // NOP -> CLC rd, rd, lo(got(sym))
-      sec.relaxAux->relocTypes[i] =
+      sec.relaxAux()->relocTypes[i] =
           INTERNAL_RISCV_CHERIOT1_COMPARTMENT_PCCREL_LO_I;
       uint32_t insn = read32le(sec.content().data() + r.offset - 4);
       uint32_t reg = insn & 0x00000f80;
       uint32_t clc = CLC_64 | reg | (reg << 8);
-      sec.relaxAux->writes.push_back(clc);
+      sec.relaxAux()->writes.push_back(clc);
       break;
     }
     case INTERNAL_RISCV_CHERIOT1_COMPARTMENT_LO_I: {
       // CLW rd, ra, lo(sym+off) -> CLW rd, ra, off
-      sec.relaxAux->relocTypes[i] = R_RISCV_32;
+      sec.relaxAux()->relocTypes[i] = R_RISCV_32;
       uint32_t insn = read32le(sec.content().data() + r.offset);
       uint32_t addend = r.addend;
       addend <<= 20;
       insn |= addend;
-      sec.relaxAux->writes.push_back(insn);
+      sec.relaxAux()->writes.push_back(insn);
       break;
     }
     case INTERNAL_RISCV_CHERIOT1_COMPARTMENT_LO_S: {
       // CSW rd, ra, lo(sym+off) -> CSW rd, ra, off
-      sec.relaxAux->relocTypes[i] = R_RISCV_32;
+      sec.relaxAux()->relocTypes[i] = R_RISCV_32;
       uint32_t insn = read32le(sec.content().data() + r.offset);
       uint32_t addend = r.addend;
       // S-type instructions split the immediate into two fields.
       insn |= (addend >> 5) << 25;
       insn |= (addend & 0x1F) << 7;
-      sec.relaxAux->writes.push_back(insn);
+      sec.relaxAux()->writes.push_back(insn);
       break;
     }
     }
@@ -1500,22 +1502,22 @@ static void relaxCGP(Ctx &ctx, const InputSection &sec, size_t i, uint64_t loc,
   case INTERNAL_RISCV_CHERIOT1_COMPARTMENT_DATA_HI_NOP:
   case INTERNAL_RISCV_CHERIOT1_COMPARTMENT_CODE_HI: {
     // Remove auicgp rd, 0 and trailing nop4.
-    sec.relaxAux->relocTypes[i] = R_RISCV_RELAX;
+    sec.relaxAux()->relocTypes[i] = R_RISCV_RELAX;
     remove = 4;
     break;
   }
   case INTERNAL_RISCV_CHERIOT1_COMPARTMENT_LO_I: {
     // cincoffset/load rd, cs1, %lo(x) => cincoffset/load rd, cgp, %lo(x)
-    sec.relaxAux->relocTypes[i] = r.type;
+    sec.relaxAux()->relocTypes[i] = r.type;
     insn = (insn & ~(31 << 15)) | (3 << 15);
-    sec.relaxAux->writes.push_back(insn);
+    sec.relaxAux()->writes.push_back(insn);
     break;
   }
   case INTERNAL_RISCV_CHERIOT1_COMPARTMENT_LO_S:
     // store cs2, cs1, %lo(x) => store cs2, cgp, %lo(x)
-    sec.relaxAux->relocTypes[i] = INTERNAL_RISCV_CHERIOT1_COMPARTMENT_LO_S;
+    sec.relaxAux()->relocTypes[i] = INTERNAL_RISCV_CHERIOT1_COMPARTMENT_LO_S;
     insn = (insn & ~(31 << 15)) | (3 << 15);
-    sec.relaxAux->writes.push_back(insn);
+    sec.relaxAux()->writes.push_back(insn);
     break;
   }
 }
@@ -1523,7 +1525,7 @@ static void relaxCGP(Ctx &ctx, const InputSection &sec, size_t i, uint64_t loc,
 static bool relax(Ctx &ctx, int pass, InputSection &sec) {
   const uint64_t secAddr = sec.getVA();
   const MutableArrayRef<Relocation> relocs = sec.relocs();
-  auto &aux = *sec.relaxAux;
+  RelaxAux &aux = *sec.relaxAux();
   bool changed = false;
   ArrayRef<SymbolAnchor> sa = ArrayRef(aux.anchors);
   uint64_t delta = 0;
@@ -1600,7 +1602,7 @@ static bool relax(Ctx &ctx, int pass, InputSection &sec) {
     case INTERNAL_RISCV_CHERIOT1_COMPARTMENT_DATA_HI_NOP:
       if (isPCCRelative(ctx, nullptr, r.sym)) {
         // Always remove the trailing nop if this follows an AUIPCC
-        sec.relaxAux->relocTypes[i] = R_RISCV_RELAX;
+        sec.relaxAux()->relocTypes[i] = R_RISCV_RELAX;
         remove = 4;
         break;
       }
@@ -1634,7 +1636,7 @@ static bool relax(Ctx &ctx, int pass, InputSection &sec) {
   // Inform assignAddresses that the size has changed.
   if (!isUInt<32>(delta))
     Err(ctx) << "section size decrease is too large: " << delta;
-  sec.bytesDropped = delta;
+  sec.size = aux.origSize - delta;
   return changed;
 }
 
@@ -1656,7 +1658,7 @@ bool RISCV::relaxOnce(int pass) const {
     if (!(osec->flags & SHF_EXECINSTR))
       continue;
     for (InputSection *sec : getInputSections(*osec, storage))
-      if (sec->relaxAux)
+      if (sec->relaxAux())
         changed |= relax(ctx, pass, *sec);
   }
 
@@ -1711,8 +1713,8 @@ bool RISCV::synthesizeAlignForInput(uint64_t &dot, InputSection *sec) {
 // after processing all input sections.
 template <class ELFT> void RISCV::finalizeSynthesizeAligns() {
   // rels is read from the file, so rewrite the relocation section in place.
-  auto *f = cast<ObjFile<ELFT>>(baseSec->file);
-  auto *relSec = cast<InputSection>(f->getSections()[baseSec->relSecIdx]);
+  auto *f = cast<ObjFile>(baseSec->file);
+  auto *relSec = f->getSections()[baseSec->relSecIdx];
   SmallVector<ELF64LE::Rela, 0> storage;
   ArrayRef<ELF64LE::Rela> rels = baseSec->relas(storage);
   baseSec = nullptr;
@@ -1776,14 +1778,14 @@ void RISCV::finalizeRelax(int passes) const {
     if (!(osec->flags & SHF_EXECINSTR))
       continue;
     for (InputSection *sec : getInputSections(*osec, storage)) {
-      if (!sec->relaxAux)
+      if (!sec->relaxAux())
         continue;
-      RelaxAux &aux = *sec->relaxAux;
+      RelaxAux &aux = *sec->relaxAux();
       if (!aux.relocDeltas)
         continue;
 
       MutableArrayRef<Relocation> rels = sec->relocs();
-      ArrayRef<uint8_t> old = sec->content();
+      ArrayRef<uint8_t> old(sec->content_, aux.origSize);
       size_t newSize = old.size() - aux.relocDeltas[rels.size() - 1];
       size_t writesIdx = 0;
       uint8_t *p = ctx.bAlloc.Allocate<uint8_t>(newSize);
@@ -1791,7 +1793,6 @@ void RISCV::finalizeRelax(int passes) const {
       int64_t delta = 0;
       sec->content_ = p;
       sec->size = newSize;
-      sec->bytesDropped = 0;
 
       // Update section content: remove NOPs for R_RISCV_ALIGN and rewrite
       // instructions for relaxed relocations.
@@ -1988,7 +1989,7 @@ public:
 } // namespace
 
 static void mergeArch(Ctx &ctx, RISCVISAUtils::OrderedExtensionMap &mergedExts,
-                      unsigned &mergedXlen, const InputSectionBase *sec,
+                      unsigned &mergedXlen, const InputSection *sec,
                       StringRef s) {
   auto maybeInfo = RISCVISAInfo::parseNormalizedArchString(s);
   if (!maybeInfo) {
@@ -2014,8 +2015,8 @@ static void mergeArch(Ctx &ctx, RISCVISAUtils::OrderedExtensionMap &mergedExts,
 }
 
 static void mergeAtomic(Ctx &ctx, DenseMap<unsigned, unsigned>::iterator it,
-                        const InputSectionBase *oldSection,
-                        const InputSectionBase *newSection,
+                        const InputSection *oldSection,
+                        const InputSection *newSection,
                         RISCVAttrs::RISCVAtomicAbiTag oldTag,
                         RISCVAttrs::RISCVAtomicAbiTag newTag) {
   using RISCVAttrs::RISCVAtomicAbiTag;
@@ -2024,13 +2025,13 @@ static void mergeAtomic(Ctx &ctx, DenseMap<unsigned, unsigned>::iterator it,
     return;
 
   auto reportAbiError = [&]() {
-    Err(ctx) << "atomic abi mismatch for " << oldSection->name << "\n>>> "
+    Err(ctx) << "atomic abi mismatch for " << oldSection->name() << "\n>>> "
              << oldSection << ": atomic_abi=" << static_cast<unsigned>(oldTag)
              << "\n>>> " << newSection
              << ": atomic_abi=" << static_cast<unsigned>(newTag);
   };
 
-  auto reportUnknownAbiError = [&](const InputSectionBase *section,
+  auto reportUnknownAbiError = [&](const InputSection *section,
                                    RISCVAtomicAbiTag tag) {
     switch (tag) {
     case RISCVAtomicAbiTag::UNKNOWN:
@@ -2039,7 +2040,7 @@ static void mergeAtomic(Ctx &ctx, DenseMap<unsigned, unsigned>::iterator it,
     case RISCVAtomicAbiTag::A7:
       return;
     };
-    Err(ctx) << "unknown atomic abi for " << section->name << "\n>>> "
+    Err(ctx) << "unknown atomic abi for " << section->name() << "\n>>> "
              << section << ": atomic_abi=" << static_cast<unsigned>(tag);
   };
   switch (oldTag) {
@@ -2098,11 +2099,11 @@ static void mergeAtomic(Ctx &ctx, DenseMap<unsigned, unsigned>::iterator it,
 
 static RISCVAttributesSection *
 mergeAttributesSection(Ctx &ctx,
-                       const SmallVector<InputSectionBase *, 0> &sections) {
+                       const SmallVector<InputSection *, 0> &sections) {
   using RISCVAttrs::RISCVAtomicAbiTag;
   RISCVISAUtils::OrderedExtensionMap exts;
-  const InputSectionBase *firstStackAlign = nullptr;
-  const InputSectionBase *firstAtomicAbi = nullptr;
+  const InputSection *firstStackAlign = nullptr;
+  const InputSection *firstAtomicAbi = nullptr;
   unsigned firstStackAlignValue = 0, xlen = 0;
   bool hasArch = false;
 
@@ -2111,7 +2112,7 @@ mergeAttributesSection(Ctx &ctx,
 
   // Collect all tags values from attributes section.
   const auto &attributesTags = RISCVAttrs::getRISCVAttributeTags();
-  for (const InputSectionBase *sec : sections) {
+  for (const InputSection *sec : sections) {
     RISCVAttributeParser parser;
     if (Error e = parser.parse(sec->content(), llvm::endianness::little))
       Warn(ctx) << sec << ": " << std::move(e);
@@ -2243,8 +2244,8 @@ void elf::mergeRISCVAttributesSections(Ctx &ctx) {
     return;
 
   // Extract all SHT_RISCV_ATTRIBUTES sections into `sections`.
-  SmallVector<InputSectionBase *, 0> sections;
-  llvm::erase_if(ctx.inputSections, [&](InputSectionBase *s) {
+  SmallVector<InputSection *, 0> sections;
+  llvm::erase_if(ctx.inputSections, [&](InputSection *s) {
     if (s->type != SHT_RISCV_ATTRIBUTES)
       return false;
     sections.push_back(s);

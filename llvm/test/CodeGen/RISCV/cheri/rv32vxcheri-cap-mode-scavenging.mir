@@ -1,0 +1,55 @@
+# RUN: llc -mtriple=riscv32-unknown-unknown \
+# RUN:   -mattr=+e,+m,+f,+c,+zve32f,+xcheriot -target-abi=cheriot-baremetal \
+# RUN:   -run-pass=prolog-epilog -verify-machineinstrs %s -o - | FileCheck %s
+--- |
+  target datalayout = "e-m:e-pf200:64:64:64:32-p:32:32-i64:64-n32-S128-A200-P200-G200"
+
+  define void @emerg_gpr_scavenge_preserves_cap() addrspace(200) #0 {
+    unreachable
+  }
+
+  define void @emerg_gpr_scavenge_live_32bit_gpr() addrspace(200) #0 {
+    unreachable
+  }
+
+  attributes #0 = { "target-features"="+e,+m,+f,+c,+zve32f,+xcheriot" }
+...
+---
+# Tight RV32E emergency GPR scavenging over live YGPRs must widen to CSC_64 / CLC_64,
+# never 32-bit CSW / CLW (which would strip live capability tags).
+name: emerg_gpr_scavenge_preserves_cap
+tracksRegLiveness: true
+stack:
+  - { id: 0, size: 4, alignment: 4 }
+  - { id: 1, size: 8192, alignment: 16 }
+body: |
+  bb.0:
+    liveins: $x1_y, $x4_y, $x5_y, $x6_y, $x7_y, $x8_y, $x9_y, $x10_y, $x11_y, $x12_y, $x13_y, $x14_y, $x15_y
+    ; CHECK-LABEL: name: emerg_gpr_scavenge_preserves_cap
+    ; CHECK:       CSC_64 killed $x10_y, $x2_y, 0 :: (store (s64) into %stack.2)
+    ; CHECK-NOT:   CSW killed $x10,
+    ; CHECK:       $x10_y = CLC_64 $x2_y, 0 :: (load (s64) from %stack.2)
+    ; CHECK-NOT:   $x10 = CLW
+    ; CHECK:       CSC_64 killed $x10_y, $x2_y, 0 :: (store (s64) into %stack.2)
+    ; CHECK:       $x10_y = CLC_64 $x2_y, 0 :: (load (s64) from %stack.2)
+    CSW $x0, %stack.0, 0
+    PseudoCRET implicit $x1_y, implicit $x4_y, implicit $x5_y, implicit $x6_y, implicit $x7_y, implicit $x8_y, implicit $x9_y, implicit $x10_y, implicit $x11_y, implicit $x12_y, implicit $x13_y, implicit $x14_y, implicit $x15_y
+...
+---
+# Emergency GPR scavenging when the victim holds only a live 32-bit GPR ($x10)
+# must still widen cleanly to CSC_64 / CLC_64 and pass MachineVerifier.
+name: emerg_gpr_scavenge_live_32bit_gpr
+tracksRegLiveness: true
+stack:
+  - { id: 0, size: 4, alignment: 4 }
+  - { id: 1, size: 8192, alignment: 16 }
+body: |
+  bb.0:
+    liveins: $x1_y, $x4_y, $x5_y, $x6_y, $x7_y, $x8_y, $x9_y, $x10, $x11_y, $x12_y, $x13_y, $x14_y, $x15_y
+    ; CHECK-LABEL: name: emerg_gpr_scavenge_live_32bit_gpr
+    ; CHECK:       CSC_64 killed $x10_y, $x2_y, 0 :: (store (s64) into %stack.2)
+    ; CHECK-NOT:   CSW killed $x10,
+    ; CHECK:       $x10_y = CLC_64 $x2_y, 0 :: (load (s64) from %stack.2)
+    CSW $x0, %stack.0, 0
+    PseudoCRET implicit $x1_y, implicit $x4_y, implicit $x5_y, implicit $x6_y, implicit $x7_y, implicit $x8_y, implicit $x9_y, implicit $x10, implicit $x11_y, implicit $x12_y, implicit $x13_y, implicit $x14_y, implicit $x15_y
+...

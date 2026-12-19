@@ -981,10 +981,16 @@ RISCVTargetLowering::RISCVTargetLowering(const TargetMachine &TM,
 
     // These require custom lowering because their inputs might be f64.
     setOperationAction({ISD::SELECT_CC, ISD::SETCC}, MVT::i32, Custom);
-    setOperationAction({ISD::FP_TO_UINT, ISD::FP_TO_SINT}, MVT::i32, LibCall);
-    setOperationAction({ISD::UINT_TO_FP, ISD::SINT_TO_FP}, MVT::i32, LibCall);
-    setOperationAction({ISD::FP_EXTEND, ISD::STRICT_FP_EXTEND}, MVT::f32,
-                       Custom);
+    LegalizeAction IntFPConvAction =
+        Subtarget.hasStdExtFOrZfinx() ? Custom : LibCall;
+    setOperationAction({ISD::FP_TO_UINT, ISD::FP_TO_SINT}, MVT::i32,
+                       IntFPConvAction);
+    setOperationAction({ISD::UINT_TO_FP, ISD::SINT_TO_FP}, MVT::i32,
+                       IntFPConvAction);
+    if (!Subtarget.hasStdExtFOrZfinx()) {
+      setOperationAction({ISD::FP_EXTEND, ISD::STRICT_FP_EXTEND}, MVT::f32,
+                         Custom);
+    }
 
     static const unsigned CheriotF64ExpandOps[] = {
         ISD::FMINNUM,     ISD::FMAXNUM,     ISD::FADD,        ISD::FSUB,
@@ -3650,7 +3656,30 @@ InstructionCost RISCVTargetLowering::getVSlideVICost(MVT VT) const {
 }
 
 static SDValue lowerINT_TO_FP(SDValue Op, SelectionDAG &DAG,
-                              const RISCVSubtarget &Subtarget) {
+                              const RISCVSubtarget &Subtarget,
+                              const TargetLowering &TLI) {
+  // On CHERIoT without D/Zdinx, f64 is held in c64 registers with soft-float
+  // conversions lowered via compiler-rt libcalls.
+  if (Subtarget.hasVendorXCheriot() && !Subtarget.hasStdExtDOrZdinx() &&
+      Op.getValueType() == MVT::f64) {
+    bool IsStrict = Op->isStrictFPOpcode();
+    bool IsSigned = Op.getOpcode() == ISD::SINT_TO_FP ||
+                    Op.getOpcode() == ISD::STRICT_SINT_TO_FP;
+    SDValue Src = Op.getOperand(IsStrict ? 1 : 0);
+    SDValue Chain = IsStrict ? Op.getOperand(0) : SDValue();
+    RTLIB::Libcall LC = IsSigned
+                            ? RTLIB::getSINTTOFP(Src.getValueType(), MVT::f64)
+                            : RTLIB::getUINTTOFP(Src.getValueType(), MVT::f64);
+    TargetLowering::MakeLibCallOptions CallOptions;
+    CallOptions.setIsSigned(IsSigned);
+    SDLoc DL(Op);
+    auto [Res, OutChain] =
+        TLI.makeLibCall(DAG, LC, MVT::f64, Src, CallOptions, DL, Chain);
+    if (IsStrict)
+      return DAG.getMergeValues({Res, OutChain}, DL);
+    return Res;
+  }
+
   // f16 conversions are promoted to f32 when Zfh/Zhinx are not supported.
   // bf16 conversions are always promoted to f32.
   if ((Op.getValueType() == MVT::f16 && !Subtarget.hasStdExtZfhOrZhinx()) ||
@@ -3790,9 +3819,29 @@ static SDValue lowerFP_TO_INT_SAT(SDValue Op, SelectionDAG &DAG,
 }
 
 static SDValue lowerFP_TO_INT(SDValue Op, SelectionDAG &DAG,
-                              const RISCVSubtarget &Subtarget) {
+                              const RISCVSubtarget &Subtarget,
+                              const TargetLowering &TLI) {
   bool IsStrict = Op->isStrictFPOpcode();
   SDValue SrcVal = Op.getOperand(IsStrict ? 1 : 0);
+
+  // On CHERIoT without D/Zdinx, f64 is held in c64 registers with soft-float
+  // conversions lowered via compiler-rt libcalls.
+  if (Subtarget.hasVendorXCheriot() && !Subtarget.hasStdExtDOrZdinx() &&
+      SrcVal.getValueType() == MVT::f64) {
+    bool IsSigned = Op.getOpcode() == ISD::FP_TO_SINT ||
+                    Op.getOpcode() == ISD::STRICT_FP_TO_SINT;
+    SDValue Chain = IsStrict ? Op.getOperand(0) : SDValue();
+    EVT DstVT = Op.getValueType();
+    RTLIB::Libcall LC = IsSigned ? RTLIB::getFPTOSINT(MVT::f64, DstVT)
+                                 : RTLIB::getFPTOUINT(MVT::f64, DstVT);
+    TargetLowering::MakeLibCallOptions CallOptions;
+    SDLoc DL(Op);
+    auto [Res, OutChain] =
+        TLI.makeLibCall(DAG, LC, DstVT, SrcVal, CallOptions, DL, Chain);
+    if (IsStrict)
+      return DAG.getMergeValues({Res, OutChain}, DL);
+    return Res;
+  }
 
   // f16 conversions are promoted to f32 when Zfh/Zhinx is not enabled.
   // bf16 conversions are always promoted to f32.
@@ -8684,12 +8733,12 @@ SDValue RISCVTargetLowering::LowerOperation(SDValue Op,
     // sequences.
     MVT VT = Op.getSimpleValueType();
     if (VT.isScalarInteger())
-      return lowerFP_TO_INT(Op, DAG, Subtarget);
+      return lowerFP_TO_INT(Op, DAG, Subtarget, *this);
     bool IsStrict = Op->isStrictFPOpcode();
     SDValue Src = Op.getOperand(0 + IsStrict);
     MVT SrcVT = Src.getSimpleValueType();
     if (SrcVT.isScalarInteger())
-      return lowerINT_TO_FP(Op, DAG, Subtarget);
+      return lowerINT_TO_FP(Op, DAG, Subtarget, *this);
     if (!VT.isVector())
       return Op;
     SDLoc DL(Op);

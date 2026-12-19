@@ -100,7 +100,7 @@ RuntimeLibcallsInfo::RuntimeLibcallsInfo(const Triple &TT,
     break;
   }
 
-  if (TT.isRISCV32() && (ABIName == "cheriot" || ABIName == "cheriot-baremetal")) {
+  if (TT.isRISCV32() && ABIName == "cheriot") {
     for (auto LCID : RTLIB::libcall_impls())
       setLibcallImplCallingConv(LCID, CallingConv::CHERIoT_LibraryCall);
   }

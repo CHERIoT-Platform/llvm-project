@@ -117,25 +117,33 @@ static std::optional<unsigned> getLMULForRVVWholeLoadStore(unsigned Opcode) {
   default:
     return std::nullopt;
   case RISCV::VS1R_V:
+  case RISCV::CVS1R_V:
   case RISCV::VL1RE8_V:
+  case RISCV::CVL1RE8_V:
   case RISCV::VL1RE16_V:
   case RISCV::VL1RE32_V:
   case RISCV::VL1RE64_V:
     return 1;
   case RISCV::VS2R_V:
+  case RISCV::CVS2R_V:
   case RISCV::VL2RE8_V:
+  case RISCV::CVL2RE8_V:
   case RISCV::VL2RE16_V:
   case RISCV::VL2RE32_V:
   case RISCV::VL2RE64_V:
     return 2;
   case RISCV::VS4R_V:
+  case RISCV::CVS4R_V:
   case RISCV::VL4RE8_V:
+  case RISCV::CVL4RE8_V:
   case RISCV::VL4RE16_V:
   case RISCV::VL4RE32_V:
   case RISCV::VL4RE64_V:
     return 4;
   case RISCV::VS8R_V:
+  case RISCV::CVS8R_V:
   case RISCV::VL8RE8_V:
+  case RISCV::CVL8RE8_V:
   case RISCV::VL8RE16_V:
   case RISCV::VL8RE32_V:
   case RISCV::VL8RE64_V:
@@ -189,6 +197,10 @@ Register RISCVInstrInfo::isLoadFromStackSlot(const MachineInstr &MI,
   case RISCV::VL2RE8_V:
   case RISCV::VL4RE8_V:
   case RISCV::VL8RE8_V:
+  case RISCV::CVL1RE8_V:
+  case RISCV::CVL2RE8_V:
+  case RISCV::CVL4RE8_V:
+  case RISCV::CVL8RE8_V:
     if (!MI.getOperand(1).isFI())
       return Register();
     FrameIndex = MI.getOperand(1).getIndex();
@@ -252,6 +264,10 @@ Register RISCVInstrInfo::isStoreToStackSlot(const MachineInstr &MI,
   case RISCV::VS2R_V:
   case RISCV::VS4R_V:
   case RISCV::VS8R_V:
+  case RISCV::CVS1R_V:
+  case RISCV::CVS2R_V:
+  case RISCV::CVS4R_V:
+  case RISCV::CVS8R_V:
     if (!MI.getOperand(1).isFI())
       return Register();
     FrameIndex = MI.getOperand(1).getIndex();
@@ -741,6 +757,14 @@ void RISCVInstrInfo::storeRegToStackSlot(MachineBasicBlock &MBB,
       Opcode = RISCV::CFSW;
     } else if (RISCV::FPR64RegClass.hasSubClassEq(RC)) {
       Opcode = RISCV::CFSD;
+    } else if (RISCV::VRRegClass.hasSubClassEq(RC)) {
+      Opcode = RISCV::CVS1R_V;
+    } else if (RISCV::VRM2RegClass.hasSubClassEq(RC)) {
+      Opcode = RISCV::CVS2R_V;
+    } else if (RISCV::VRM4RegClass.hasSubClassEq(RC)) {
+      Opcode = RISCV::CVS4R_V;
+    } else if (RISCV::VRM8RegClass.hasSubClassEq(RC)) {
+      Opcode = RISCV::CVS8R_V;
     } else {
       llvm_unreachable("Can't store this register to stack slot");
     }
@@ -855,6 +879,14 @@ void RISCVInstrInfo::loadRegFromStackSlot(MachineBasicBlock &MBB,
       Opcode = RISCV::CFLW;
     } else if (RISCV::FPR64RegClass.hasSubClassEq(RC)) {
       Opcode = RISCV::CFLD;
+    } else if (RISCV::VRRegClass.hasSubClassEq(RC)) {
+      Opcode = RISCV::CVL1RE8_V;
+    } else if (RISCV::VRM2RegClass.hasSubClassEq(RC)) {
+      Opcode = RISCV::CVL2RE8_V;
+    } else if (RISCV::VRM4RegClass.hasSubClassEq(RC)) {
+      Opcode = RISCV::CVL4RE8_V;
+    } else if (RISCV::VRM8RegClass.hasSubClassEq(RC)) {
+      Opcode = RISCV::CVL8RE8_V;
     } else {
       llvm_unreachable("Can't load this register from stack slot");
     }
@@ -969,6 +1001,10 @@ std::optional<unsigned> getFoldedOpcode(MachineFunction &MF, MachineInstr &MI,
   case RISCV::ZEXT_H_RV64:
     return Purecap ? RISCV::CLHU : RISCV::LHU;
   }
+
+  // Avoid folding spilled vector extracts into integer-base scalar loads.
+  if (Purecap)
+    return std::nullopt;
 
   switch (RISCV::getRVVMCOpcode(MI.getOpcode())) {
   default:

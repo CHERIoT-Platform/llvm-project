@@ -337,15 +337,14 @@ void RISCVRegisterInfo::adjustReg(MachineBasicBlock &MBB,
   }
 
   if (Offset.getScalable()) {
-    unsigned ScalableAdjOpc = RISCV::ADD;
-    int64_t ScalableValue = Offset.getScalable();
-    if (ScalableValue < 0) {
-      ScalableValue = -ScalableValue;
-      ScalableAdjOpc = RISCV::SUB;
-    }
+    bool IsNeg = Offset.getScalable() < 0;
+    int64_t ScalableValue =
+        IsNeg ? -Offset.getScalable() : Offset.getScalable();
+    unsigned ScalableAdjOpc = IsNeg ? RISCV::SUB : RISCV::ADD;
     // Get vlenb and multiply vlen with the number of vector registers.
+    // In pure-cap mode DestReg is a YGPR, so ScratchReg must be a fresh GPR.
     Register ScratchReg = DestReg;
-    if (DestReg == SrcReg)
+    if (DestReg == SrcReg || IsPureCapABI)
       ScratchReg = MRI.createVirtualRegister(&RISCV::GPRRegClass);
 
     assert(ScalableValue > 0 && "There is no need to get VLEN scaled value.");
@@ -360,15 +359,12 @@ void RISCVRegisterInfo::adjustReg(MachineBasicBlock &MBB,
         Flag == MachineInstr::FrameSetup || Flag == MachineInstr::FrameDestroy;
     bool UseVsetvliRatherThanVlenb =
         IsPrologueOrEpilogue && ST.preferVsetvliOverReadVLENB();
+    bool UsedShXAdd = false;
     if (UseVsetvliRatherThanVlenb && (NumOfVReg == 1 || NumOfVReg == 2 ||
                                       NumOfVReg == 4 || NumOfVReg == 8)) {
       BuildMI(MBB, II, DL, TII->get(RISCV::PseudoReadVLENBViaVSETVLIX0),
               ScratchReg)
           .addImm(NumOfVReg)
-          .setMIFlag(Flag);
-      BuildMI(MBB, II, DL, TII->get(ScalableAdjOpc), DestReg)
-          .addReg(SrcReg)
-          .addReg(ScratchReg, RegState::Kill)
           .setMIFlag(Flag);
     } else {
       if (UseVsetvliRatherThanVlenb)
@@ -380,22 +376,34 @@ void RISCVRegisterInfo::adjustReg(MachineBasicBlock &MBB,
         BuildMI(MBB, II, DL, TII->get(RISCV::PseudoReadVLENB), ScratchReg)
             .setMIFlag(Flag);
 
-      if (ScalableAdjOpc == RISCV::ADD && ST.hasStdExtZba() &&
+      if (!IsPureCapABI && !IsNeg && ST.hasStdExtZba() &&
           (NumOfVReg == 2 || NumOfVReg == 4 || NumOfVReg == 8)) {
-        unsigned Opc = NumOfVReg == 2
-                           ? RISCV::SH1ADD
-                           : (NumOfVReg == 4 ? RISCV::SH2ADD : RISCV::SH3ADD);
-        BuildMI(MBB, II, DL, TII->get(Opc), DestReg)
+        unsigned ShOpc = NumOfVReg == 2
+                             ? RISCV::SH1ADD
+                             : (NumOfVReg == 4 ? RISCV::SH2ADD : RISCV::SH3ADD);
+        BuildMI(MBB, II, DL, TII->get(ShOpc), DestReg)
             .addReg(ScratchReg, RegState::Kill)
             .addReg(SrcReg)
             .setMIFlag(Flag);
+        UsedShXAdd = true;
       } else {
         TII->mulImm(MF, MBB, II, DL, ScratchReg, NumOfVReg, Flag);
-        BuildMI(MBB, II, DL, TII->get(ScalableAdjOpc), DestReg)
-            .addReg(SrcReg)
+      }
+    }
+
+    if (!UsedShXAdd) {
+      if (IsPureCapABI && IsNeg) {
+        BuildMI(MBB, II, DL, TII->get(RISCV::SUB), ScratchReg)
+            .addReg(RISCV::X0)
             .addReg(ScratchReg, RegState::Kill)
             .setMIFlag(Flag);
       }
+      BuildMI(MBB, II, DL,
+              TII->get(IsPureCapABI ? RISCV::CIncOffset : ScalableAdjOpc),
+              DestReg)
+          .addReg(SrcReg)
+          .addReg(ScratchReg, RegState::Kill)
+          .setMIFlag(Flag);
     }
     SrcReg = DestReg;
     KillSrcReg = true;

@@ -12,6 +12,10 @@
     unreachable
   }
 
+  define ptr addrspace(200) @cincoffsetimm_scalable_vec_alloca() addrspace(200) #0 {
+    unreachable
+  }
+
   attributes #0 = { "target-features"="+e,+m,+f,+c,+zve32f,+xcheriot" }
 ...
 ---
@@ -52,4 +56,50 @@ body: |
     ; CHECK:       $x10_y = CLC_64 $x2_y, 0 :: (load (s64) from %stack.2)
     CSW $x0, %stack.0, 0
     PseudoCRET implicit $x1_y, implicit $x4_y, implicit $x5_y, implicit $x6_y, implicit $x7_y, implicit $x8_y, implicit $x9_y, implicit $x10, implicit $x11_y, implicit $x12_y, implicit $x13_y, implicit $x14_y, implicit $x15_y
+...
+---
+# Pure-cap CIncOffsetImm referencing a ScalableVector FI at a non-power-of-two
+# scalable offset (5 * vlenb) under full RV32E register pressure must reserve
+# 2 emergency YGPR spill slots (ScratchReg + mulImm temp), widen spills into
+# both slots to CSC_64 / CLC_64, and lower CIncOffsetImm via GPR vlenb scaling
+# plus CIncOffset.
+name: cincoffsetimm_scalable_vec_alloca
+tracksRegLiveness: true
+stack:
+  - { id: 0, name: '', type: default, offset: 0, size: 8, alignment: 8,
+      stack-id: scalable-vector }
+  - { id: 1, name: '', type: default, offset: 0, size: 24, alignment: 8,
+      stack-id: scalable-vector }
+  - { id: 2, name: '', type: default, offset: 0, size: 16, alignment: 8,
+      stack-id: scalable-vector }
+# CHECK-LABEL: name: cincoffsetimm_scalable_vec_alloca
+# CHECK: stack:
+# CHECK: - { id: 3, name: '', type: spill-slot, {{.*}} size: 8, alignment: 8,
+# CHECK: - { id: 4, name: '', type: spill-slot, {{.*}} size: 8, alignment: 8,
+# CHECK: body:
+# CHECK: CSC_64 killed ${{x[0-9]+}}_y, $x2_y, {{[0-9]+}} :: (store (s64) into %stack.3)
+# CHECK: frame-setup PseudoReadVLENB
+# CHECK: CSC_64 killed ${{x[0-9]+}}_y, $x2_y, {{[0-9]+}} :: (store (s64) into %stack.4)
+# CHECK: frame-setup MUL
+# CHECK: CLC_64 $x2_y, {{[0-9]+}} :: (load (s64) from %stack.4)
+# CHECK: frame-setup SUB $x0,
+# CHECK: $x2_y = frame-setup CIncOffset $x2_y,
+# CHECK: CLC_64 $x2_y, {{[0-9]+}} :: (load (s64) from %stack.3)
+# CHECK: CSW $x0, killed $x10_y, 0
+# CHECK: CSC_64 killed ${{x[0-9]+}}_y, $x2_y, {{[0-9]+}} :: (store (s64) into %stack.3)
+# CHECK: CSC_64 killed ${{x[0-9]+}}_y, $x2_y, {{[0-9]+}} :: (store (s64) into %stack.4)
+# CHECK: $x10 = PseudoReadVLENB
+# CHECK: SLLI $x10, 2
+# CHECK: $x10 = ADD
+# CHECK: $x10_y = CIncOffset $x2_y, killed $x10
+# CHECK: $x10_y = CIncOffsetImm killed $x10_y, 16
+# CHECK: CLC_64 $x2_y, {{[0-9]+}} :: (load (s64) from %stack.4)
+# CHECK: $x2_y = frame-destroy CIncOffset $x2_y,
+# CHECK: CLC_64 $x2_y, {{[0-9]+}} :: (load (s64) from %stack.3)
+body: |
+  bb.0:
+    liveins: $x1_y, $x4_y, $x5_y, $x6_y, $x7_y, $x8_y, $x9_y, $x10_y, $x11_y, $x12_y, $x13_y, $x14_y, $x15_y
+    CSW $x0, killed $x10_y, 0
+    $x10_y = CIncOffsetImm %stack.0, 0
+    PseudoCRET implicit $x10_y, implicit $x1_y, implicit $x4_y, implicit $x5_y, implicit $x6_y, implicit $x7_y, implicit $x8_y, implicit $x9_y, implicit $x11_y, implicit $x12_y, implicit $x13_y, implicit $x14_y, implicit $x15_y
 ...

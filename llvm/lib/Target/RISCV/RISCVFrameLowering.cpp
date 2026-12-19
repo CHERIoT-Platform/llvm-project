@@ -2030,6 +2030,12 @@ static unsigned getScavSlotsNumForRVV(MachineFunction &MF) {
         } else if (MI.getOpcode() == RISCV::ADDI && IsScalableVectorID) {
           MaxScavSlotsNum =
               std::max(MaxScavSlotsNum, ScavSlotsADDIScalableObject);
+        } else if (MI.getOpcode() == RISCV::CIncOffsetImm &&
+                   IsScalableVectorID) {
+          // Pure-cap CIncOffsetImm's YGPR DestReg cannot alias GPR ScratchReg,
+          // so scalable offset calculation needs up to two scratch registers.
+          MaxScavSlotsNum =
+              std::max(MaxScavSlotsNum, ScavSlotsNumRVVSpillScalableObject);
         }
       }
       if (MaxScavSlotsNum == MaxScavSlotsNumKnown)

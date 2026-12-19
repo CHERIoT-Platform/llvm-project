@@ -275,21 +275,27 @@ static std::optional<unsigned> getOperandLog2EEW(const MachineOperand &MO) {
   case RISCV::VSM_V:
     return 0;
   case RISCV::VLE8_V:
+  case RISCV::CVLE8_V:
   case RISCV::VSE8_V:
+  case RISCV::CVSE8_V:
   case RISCV::VLSE8_V:
   case RISCV::VSSE8_V:
   case VSSEG_CASES(8):
   case VSSSEG_CASES(8):
     return 3;
   case RISCV::VLE16_V:
+  case RISCV::CVLE16_V:
   case RISCV::VSE16_V:
+  case RISCV::CVSE16_V:
   case RISCV::VLSE16_V:
   case RISCV::VSSE16_V:
   case VSSEG_CASES(16):
   case VSSSEG_CASES(16):
     return 4;
   case RISCV::VLE32_V:
+  case RISCV::CVLE32_V:
   case RISCV::VSE32_V:
+  case RISCV::CVSE32_V:
   case RISCV::VLSE32_V:
   case RISCV::VSSE32_V:
   case VSSEG_CASES(32):

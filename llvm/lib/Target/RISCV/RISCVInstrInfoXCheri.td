@@ -1094,21 +1094,32 @@ def : InstAlias<"fsd $rs2, ${imm12}(${rs1})",
 
 let Predicates = [HasCheri, HasVInstructions, IsCapMode] in {
 let DecoderNamespace = "CapModeOnly_" in {
+let ElementsDependOn = EltDepsNone in
 foreach eew = [8, 16, 32] in {
   defvar w = !cast<RISCVWidth>("LSWidth" # eew);
-  def CVLE#eew#_V : VUnitStrideLoad<w, "vle"#eew#".v", YGPRMemZeroOffset>;
-  def CVSE#eew#_V : VUnitStrideStore<w, "vse"#eew#".v", YGPRMemZeroOffset>;
+  def CVLE#eew#_V : VUnitStrideLoad<w, "vle"#eew#".v", YGPRMemZeroOffset>,
+                    VLESchedMC;
+  def CVSE#eew#_V : VUnitStrideStore<w, "vse"#eew#".v", YGPRMemZeroOffset>,
+                    VSESchedMC;
 }
 
-def CVL1RE8_V : VWholeLoad<1, LSWidth8, "vl1re8.v", VR, YGPRMemZeroOffset>;
-def CVL2RE8_V : VWholeLoad<2, LSWidth8, "vl2re8.v", VRM2, YGPRMemZeroOffset>;
-def CVL4RE8_V : VWholeLoad<4, LSWidth8, "vl4re8.v", VRM4, YGPRMemZeroOffset>;
-def CVL8RE8_V : VWholeLoad<8, LSWidth8, "vl8re8.v", VRM8, YGPRMemZeroOffset>;
+def CVL1RE8_V : VWholeLoad<1, LSWidth8, "vl1re8.v", VR, YGPRMemZeroOffset>,
+                Sched<[WriteVLD1R, ReadVLDX]>;
+def CVL2RE8_V : VWholeLoad<2, LSWidth8, "vl2re8.v", VRM2, YGPRMemZeroOffset>,
+                Sched<[WriteVLD2R, ReadVLDX]>;
+def CVL4RE8_V : VWholeLoad<4, LSWidth8, "vl4re8.v", VRM4, YGPRMemZeroOffset>,
+                Sched<[WriteVLD4R, ReadVLDX]>;
+def CVL8RE8_V : VWholeLoad<8, LSWidth8, "vl8re8.v", VRM8, YGPRMemZeroOffset>,
+                Sched<[WriteVLD8R, ReadVLDX]>;
 
-def CVS1R_V : VWholeStore<1, "vs1r.v", VR, YGPRMemZeroOffset>;
-def CVS2R_V : VWholeStore<2, "vs2r.v", VRM2, YGPRMemZeroOffset>;
-def CVS4R_V : VWholeStore<4, "vs4r.v", VRM4, YGPRMemZeroOffset>;
-def CVS8R_V : VWholeStore<8, "vs8r.v", VRM8, YGPRMemZeroOffset>;
+def CVS1R_V : VWholeStore<1, "vs1r.v", VR, YGPRMemZeroOffset>,
+              Sched<[WriteVST1R, ReadVST1R, ReadVSTX]>;
+def CVS2R_V : VWholeStore<2, "vs2r.v", VRM2, YGPRMemZeroOffset>,
+              Sched<[WriteVST2R, ReadVST2R, ReadVSTX]>;
+def CVS4R_V : VWholeStore<4, "vs4r.v", VRM4, YGPRMemZeroOffset>,
+              Sched<[WriteVST4R, ReadVST4R, ReadVSTX]>;
+def CVS8R_V : VWholeStore<8, "vs8r.v", VRM8, YGPRMemZeroOffset>,
+              Sched<[WriteVST8R, ReadVST8R, ReadVSTX]>;
 } // DecoderNamespace = "CapModeOnly_"
 
 def : InstAlias<"vl1r.v $vd, $rs1",
@@ -1119,6 +1130,50 @@ def : InstAlias<"vl4r.v $vd, $rs1",
                 (CVL4RE8_V VRM4:$vd, YGPRMemZeroOffset:$rs1)>;
 def : InstAlias<"vl8r.v $vd, $rs1",
                 (CVL8RE8_V VRM8:$vd, YGPRMemZeroOffset:$rs1)>;
+
+// Pure-capability unmasked unit-stride load/store pseudos (eew = 8, 16, 32).
+// Populates RISCVVPseudosTable and RISCVVInversePseudosTable keyed by
+// (CVLE/CVSE, VLMul, SEW=eew, IsAltFmt=0).
+foreach eew = [8, 16, 32] in {
+  foreach lmul = MxSet<eew>.m in {
+    defvar LInfo = lmul.MX;
+    defvar vreg = lmul.vrclass;
+    let VLMul = lmul.value, SEW = eew, hasSideEffects = 0,
+        HasVLOp = 1, HasSEWOp = 1 in {
+      let mayLoad = 1, mayStore = 0, HasVecPolicyOp = 1,
+          Constraints = "$rd = $passthru" in
+      def PseudoCVLE#eew#_V_#LInfo
+          : RISCVVPseudo<(outs vreg:$rd),
+                         (ins vreg:$passthru, YGPRMemZeroOffset:$rs1, AVL:$vl,
+                              sew:$sew, vec_policy:$policy)>,
+            VLESched<LInfo>;
+
+      let mayLoad = 0, mayStore = 1 in
+      def PseudoCVSE#eew#_V_#LInfo
+          : RISCVVPseudo<(outs),
+                         (ins vreg:$rd, YGPRMemZeroOffset:$rs1, AVL:$vl,
+                              sew:$sew)>,
+            VSESched<LInfo>;
+    }
+  }
+}
+
+// Generic pure-cap vector load/store SDNode patterns (eew = 8, 16, 32).
+foreach vti = AllVectors in {
+  if !le(vti.SEW, 32) then {
+    defvar load_instr = !cast<Instruction>("PseudoCVLE"#vti.SEW#"_V_"#vti.LMul.MX);
+    defvar store_instr = !cast<Instruction>("PseudoCVSE"#vti.SEW#"_V_"#vti.LMul.MX);
+    let Predicates = !listconcat([HasCheri, IsCapMode],
+                                 GetVTypeMinimalPredicates<vti>.Predicates) in {
+      def : Pat<(vti.Vector (load (cPTR YGPR:$rs1))),
+                (load_instr (vti.Vector (IMPLICIT_DEF)), YGPR:$rs1, vti.AVL,
+                            vti.Log2SEW, TA_MA)>;
+      def : Pat<(store (vti.Vector vti.RegClass:$rs2), (cPTR YGPR:$rs1)),
+                (store_instr vti.RegClass:$rs2, YGPR:$rs1, vti.AVL,
+                             vti.Log2SEW)>;
+    }
+  }
+}
 } // Predicates = [HasCheri, HasVInstructions, IsCapMode]
 
 /// 'C' (Compressed Instructions) extension

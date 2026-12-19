@@ -244,13 +244,56 @@ static SDValue selectImm(SelectionDAG *CurDAG, const SDLoc &DL, const MVT VT,
   return selectImmSeq(CurDAG, DL, VT, Seq);
 }
 
+/// Look up the pure-capability unmasked unit-stride RVV pseudo opcode for
+/// \p Log2SEW (3..5 -> eew 8, 16, 32) and \p LMUL via
+/// RISCVVInversePseudosTable.
+static unsigned getPureCapUnitStridePseudo(bool IsLoad, unsigned Log2SEW,
+                                           RISCVVType::VLMUL LMUL) {
+  unsigned BaseOpc;
+  switch (Log2SEW) {
+  case 3:
+    BaseOpc = IsLoad ? RISCV::CVLE8_V : RISCV::CVSE8_V;
+    break;
+  case 4:
+    BaseOpc = IsLoad ? RISCV::CVLE16_V : RISCV::CVSE16_V;
+    break;
+  case 5:
+    BaseOpc = IsLoad ? RISCV::CVLE32_V : RISCV::CVSE32_V;
+    break;
+  default:
+    llvm_unreachable("Unsupported pure-cap RVV EEW");
+  }
+  const RISCVVInversePseudosTable::PseudoInfo *Info =
+      RISCVVInversePseudosTable::getBaseInfo(
+          BaseOpc, static_cast<uint8_t>(LMUL), 1U << Log2SEW);
+  assert(Info && "Missing pure-cap unit-stride RVV pseudo");
+  return Info->Pseudo;
+}
+
 void RISCVDAGToDAGISel::addVectorLoadStoreOperands(
     SDNode *Node, unsigned Log2SEW, const SDLoc &DL, unsigned CurOp,
     bool IsMasked, bool IsStridedOrIndexed, SmallVectorImpl<SDValue> &Operands,
     bool IsLoad, MVT *IndexVT) {
   SDValue Chain = Node->getOperand(0);
 
-  Operands.push_back(Node->getOperand(CurOp++)); // Base pointer.
+  SDValue BasePtr = Node->getOperand(CurOp++);
+  bool IsFatPtr = BasePtr.getValueType().isFatPointer();
+  if (IsFatPtr != Subtarget->hasVendorXCheriPureCap()) {
+    reportFatalUsageError("RVV load/store pointer address space does not match "
+                          "CHERI pure-capability mode");
+  }
+  if (IsFatPtr) {
+    unsigned IntNo = Node->getConstantOperandVal(1);
+    bool IsSupportedUnitStride =
+        (IntNo == Intrinsic::riscv_vle || IntNo == Intrinsic::riscv_vse) &&
+        Log2SEW >= 3 && Log2SEW <= 5;
+    if (!IsSupportedUnitStride) {
+      reportFatalUsageError("Unsupported RVV memory intrinsic in CHERI "
+                            "pure-capability mode");
+    }
+  }
+
+  Operands.push_back(BasePtr); // Base pointer.
 
   if (IsStridedOrIndexed) {
     Operands.push_back(Node->getOperand(CurOp++)); // Index.
@@ -2573,11 +2616,14 @@ void RISCVDAGToDAGISel::Select(SDNode *Node) {
                                  Operands, /*IsLoad=*/true);
 
       RISCVVType::VLMUL LMUL = RISCVTargetLowering::getLMUL(VT);
-      const RISCV::VLEPseudo *P =
-          RISCV::getVLEPseudo(IsMasked, IsStrided, /*FF*/ false, Log2SEW,
-                              static_cast<unsigned>(LMUL));
+      unsigned PseudoOpc =
+          Subtarget->hasVendorXCheriPureCap()
+              ? getPureCapUnitStridePseudo(/*IsLoad=*/true, Log2SEW, LMUL)
+              : RISCV::getVLEPseudo(IsMasked, IsStrided, /*FF=*/false, Log2SEW,
+                                    static_cast<unsigned>(LMUL))
+                    ->Pseudo;
       MachineSDNode *Load =
-          CurDAG->getMachineNode(P->Pseudo, DL, Node->getVTList(), Operands);
+          CurDAG->getMachineNode(PseudoOpc, DL, Node->getVTList(), Operands);
 
       CurDAG->setNodeMemRefs(Load, {cast<MemSDNode>(Node)->getMemOperand()});
 
@@ -2793,10 +2839,14 @@ void RISCVDAGToDAGISel::Select(SDNode *Node) {
                                  Operands);
 
       RISCVVType::VLMUL LMUL = RISCVTargetLowering::getLMUL(VT);
-      const RISCV::VSEPseudo *P = RISCV::getVSEPseudo(
-          IsMasked, IsStrided, Log2SEW, static_cast<unsigned>(LMUL));
+      unsigned PseudoOpc =
+          Subtarget->hasVendorXCheriPureCap()
+              ? getPureCapUnitStridePseudo(/*IsLoad=*/false, Log2SEW, LMUL)
+              : RISCV::getVSEPseudo(IsMasked, IsStrided, Log2SEW,
+                                    static_cast<unsigned>(LMUL))
+                    ->Pseudo;
       MachineSDNode *Store =
-          CurDAG->getMachineNode(P->Pseudo, DL, Node->getVTList(), Operands);
+          CurDAG->getMachineNode(PseudoOpc, DL, Node->getVTList(), Operands);
       CurDAG->setNodeMemRefs(Store, {cast<MemSDNode>(Node)->getMemOperand()});
 
       ReplaceNode(Node, Store);
@@ -3165,6 +3215,10 @@ void RISCVDAGToDAGISel::Select(SDNode *Node) {
   case RISCVISD::VFMV_S_F_VL:
   case RISCVISD::VMV_V_X_VL:
   case RISCVISD::VFMV_V_F_VL: {
+    // Pure-cap/fat-pointer loads cannot fold into integer-base VLE/VLSE
+    // pseudos.
+    if (Subtarget->hasVendorXCheriPureCap())
+      break;
     // Try to match splat of a scalar load to a strided load with stride of x0.
     bool IsScalarMove = Node->getOpcode() == RISCVISD::VMV_S_X_VL ||
                         Node->getOpcode() == RISCVISD::VFMV_S_F_VL;
@@ -3174,7 +3228,8 @@ void RISCVDAGToDAGISel::Select(SDNode *Node) {
     auto *Ld = dyn_cast<LoadSDNode>(Src);
     // Can't fold load update node because the second
     // output is used so that load update node can't be removed.
-    if (!Ld || Ld->isIndexed())
+    if (!Ld || Ld->isIndexed() ||
+        Ld->getBasePtr().getValueType().isFatPointer())
       break;
     EVT MemVT = Ld->getMemoryVT();
     // The memory VT should be the same size as the element type.

@@ -54,18 +54,24 @@ static std::optional<unsigned> getEEWForLoadStore(const MachineInstr &MI) {
   default:
     return std::nullopt;
   case RISCV::VLE8_V:
+  case RISCV::CVLE8_V:
   case RISCV::VLSE8_V:
   case RISCV::VSE8_V:
+  case RISCV::CVSE8_V:
   case RISCV::VSSE8_V:
     return 8;
   case RISCV::VLE16_V:
+  case RISCV::CVLE16_V:
   case RISCV::VLSE16_V:
   case RISCV::VSE16_V:
+  case RISCV::CVSE16_V:
   case RISCV::VSSE16_V:
     return 16;
   case RISCV::VLE32_V:
+  case RISCV::CVLE32_V:
   case RISCV::VLSE32_V:
   case RISCV::VSE32_V:
+  case RISCV::CVSE32_V:
   case RISCV::VSSE32_V:
     return 32;
   case RISCV::VLE64_V:

@@ -1630,7 +1630,8 @@ unsigned RISCVAsmParser::validateTargetOperandClass(MCParsedAsmOperand &AsmOp,
   bool WantsYReg = Kind == MCK_YGPR || Kind == MCK_YGPRC ||
                    Kind == MCK_YGPRTC || Kind == MCK_YGPRE ||
                    Kind == MCK_YGPRNoX0X1 || Kind == MCK_YGPRNoX0 ||
-                   Kind == MCK_YGPRX0IsDDC;
+                   Kind == MCK_YGPRX0IsDDC ||
+                   Kind == MCK_CheriZeroOffsetMemOpOperand;
 
   if (Op.isGPR() && WantsYReg) {
     // GPR and capability GPR use the same register names, convert if required.

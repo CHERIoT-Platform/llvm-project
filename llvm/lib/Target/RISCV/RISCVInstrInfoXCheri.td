@@ -1090,6 +1090,37 @@ def : InstAlias<"fsd $rs2, ${imm12}(${rs1})",
                 (CFSD FPR64:$rs2, YGPR:$rs1, simm12_lo:$imm12), 0>;
 } // Predicates = [HasCheri, HasStdExtD, IsCapMode]
 
+/// 'V' (Vector) extension
+
+let Predicates = [HasCheri, HasVInstructions, IsCapMode] in {
+let DecoderNamespace = "CapModeOnly_" in {
+foreach eew = [8, 16, 32] in {
+  defvar w = !cast<RISCVWidth>("LSWidth" # eew);
+  def CVLE#eew#_V : VUnitStrideLoad<w, "vle"#eew#".v", YGPRMemZeroOffset>;
+  def CVSE#eew#_V : VUnitStrideStore<w, "vse"#eew#".v", YGPRMemZeroOffset>;
+}
+
+def CVL1RE8_V : VWholeLoad<1, LSWidth8, "vl1re8.v", VR, YGPRMemZeroOffset>;
+def CVL2RE8_V : VWholeLoad<2, LSWidth8, "vl2re8.v", VRM2, YGPRMemZeroOffset>;
+def CVL4RE8_V : VWholeLoad<4, LSWidth8, "vl4re8.v", VRM4, YGPRMemZeroOffset>;
+def CVL8RE8_V : VWholeLoad<8, LSWidth8, "vl8re8.v", VRM8, YGPRMemZeroOffset>;
+
+def CVS1R_V : VWholeStore<1, "vs1r.v", VR, YGPRMemZeroOffset>;
+def CVS2R_V : VWholeStore<2, "vs2r.v", VRM2, YGPRMemZeroOffset>;
+def CVS4R_V : VWholeStore<4, "vs4r.v", VRM4, YGPRMemZeroOffset>;
+def CVS8R_V : VWholeStore<8, "vs8r.v", VRM8, YGPRMemZeroOffset>;
+} // DecoderNamespace = "CapModeOnly_"
+
+def : InstAlias<"vl1r.v $vd, $rs1",
+                (CVL1RE8_V VR:$vd, YGPRMemZeroOffset:$rs1)>;
+def : InstAlias<"vl2r.v $vd, $rs1",
+                (CVL2RE8_V VRM2:$vd, YGPRMemZeroOffset:$rs1)>;
+def : InstAlias<"vl4r.v $vd, $rs1",
+                (CVL4RE8_V VRM4:$vd, YGPRMemZeroOffset:$rs1)>;
+def : InstAlias<"vl8r.v $vd, $rs1",
+                (CVL8RE8_V VRM8:$vd, YGPRMemZeroOffset:$rs1)>;
+} // Predicates = [HasCheri, HasVInstructions, IsCapMode]
+
 /// 'C' (Compressed Instructions) extension
 
 let DecoderNamespace = "CapModeOnly_" in {

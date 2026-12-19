@@ -339,15 +339,17 @@ def RISCVBaseVXMemOpTable : GenericTable {
 
 let hasSideEffects = 0, mayLoad = 1, mayStore = 0 in {
 // unit-stride load vd, (rs1), vm
-class VUnitStrideLoad<RISCVWidth width, string opcodestr>
+class VUnitStrideLoad<RISCVWidth width, string opcodestr,
+                      RegisterOperand rs1Op = GPRMemZeroOffset>
     : RVInstVLU<0b000, width, LUMOPUnitStride,
-                (outs VR:$vd), (ins GPRMemZeroOffset:$rs1, VMaskOp:$vm),
+                (outs VR:$vd), (ins rs1Op:$rs1, VMaskOp:$vm),
                 opcodestr, "$vd, $rs1$vm">;
 
 // unit-stride whole register load vl<nf>r.v vd, (rs1)
-class VWholeLoad<int lmul, RISCVWidth width, string opcodestr, RegisterClass VRC>
+class VWholeLoad<int lmul, RISCVWidth width, string opcodestr,
+                 RegisterClass VRC, RegisterOperand rs1Op = GPRMemZeroOffset>
     : RVInstVLU<!sub(lmul, 1), width, LUMOPUnitStrideWholeReg, (outs VRC:$vd),
-                (ins GPRMemZeroOffset:$rs1),
+                (ins rs1Op:$rs1),
                 opcodestr, "$vd, $rs1"> {
   assert !and(!ge(lmul, 1), !le(lmul, 8)), "lmul must be 1-8";
 
@@ -420,15 +422,17 @@ class VIndexedSegmentLoad<int nfields, RISCVMOP mop, RISCVWidth width,
 
 let hasSideEffects = 0, mayLoad = 0, mayStore = 1 in {
 // unit-stride store vd, vs3, (rs1), vm
-class VUnitStrideStore<RISCVWidth width, string opcodestr>
+class VUnitStrideStore<RISCVWidth width, string opcodestr,
+                       RegisterOperand rs1Op = GPRMemZeroOffset>
     : RVInstVSU<0b000, width, SUMOPUnitStride, (outs),
-                (ins VR:$vs3, GPRMemZeroOffset:$rs1, VMaskOp:$vm), opcodestr,
+                (ins VR:$vs3, rs1Op:$rs1, VMaskOp:$vm), opcodestr,
                 "$vs3, $rs1$vm">;
 
 // vs<lmul>r.v vd, (rs1)
-class VWholeStore<int lmul, string opcodestr, RegisterClass VRC>
+class VWholeStore<int lmul, string opcodestr, RegisterClass VRC,
+                  RegisterOperand rs1Op = GPRMemZeroOffset>
     : RVInstVSU<!sub(lmul, 1), LSWidth8, SUMOPUnitStrideWholeReg, (outs),
-                (ins VRC:$vs3, GPRMemZeroOffset:$rs1),
+                (ins VRC:$vs3, rs1Op:$rs1),
                 opcodestr, "$vs3, $rs1"> {
   assert !and(!ge(lmul, 1), !le(lmul, 8)), "lmul must be 1-8";
 
@@ -1119,18 +1123,25 @@ foreach eew = [8, 16, 32, 64] in {
   defvar w = !cast<RISCVWidth>("LSWidth" # eew);
 
   let Predicates = !if(!eq(eew, 64), [HasVInstructionsI64],
-                                     [HasVInstructions]) in {
+                                     [HasVInstructions, NotCapMode]) in {
     // Vector Unit-Stride Instructions
     def VLE#eew#_V : VUnitStrideLoad<w, "vle"#eew#".v">, VLESchedMC;
     def VSE#eew#_V  : VUnitStrideStore<w,  "vse"#eew#".v">, VSESchedMC;
+  }
 
+  let Predicates = !if(!eq(eew, 64), [HasVInstructionsI64],
+                                     [HasVInstructions]) in {
     // Vector Unit-Stride Fault-only-First Loads
     def VLE#eew#FF_V : VUnitStrideLoadFF<w,  "vle"#eew#"ff.v">, VLFSchedMC;
 
     // Vector Strided Instructions
     def VLSE#eew#_V  : VStridedLoad<w,  "vlse"#eew#".v">, VLSSchedMC<eew>;
     def VSSE#eew#_V  : VStridedStore<w,  "vsse"#eew#".v">, VSSSchedMC<eew>;
+  }
 
+  let Predicates = !if(!eq(eew, 64), [HasVInstructionsI64],
+                   !if(!eq(eew, 8),  [HasVInstructions, NotCapMode],
+                                     [HasVInstructions])) in {
     defm VL1R : VWholeLoadN<eew, 1, "vl1r", VR>;
     defm VL2R : VWholeLoadN<eew, 2, "vl2r", VRM2>;
     defm VL4R : VWholeLoadN<eew, 4, "vl4r", VRM4>;
@@ -1150,7 +1161,9 @@ def VSM_V : VUnitStrideMaskStore<"vsm.v">,
              Sched<[WriteVSTM_WorstCase, ReadVSTM_WorstCase, ReadVSTX]>;
 def : MnemonicAlias<"vle1.v", "vlm.v">;
 def : MnemonicAlias<"vse1.v", "vsm.v">;
+} // Predicates = [HasVInstructions]
 
+let Predicates = [HasVInstructions, NotCapMode] in {
 def VS1R_V : VWholeStore<1, "vs1r.v", VR>,
              Sched<[WriteVST1R, ReadVST1R, ReadVSTX]>;
 def VS2R_V : VWholeStore<2, "vs2r.v", VRM2>,
@@ -1164,7 +1177,7 @@ def : InstAlias<"vl1r.v $vd, $rs1", (VL1RE8_V VR:$vd,   GPRMemZeroOffset:$rs1)>;
 def : InstAlias<"vl2r.v $vd, $rs1", (VL2RE8_V VRM2:$vd, GPRMemZeroOffset:$rs1)>;
 def : InstAlias<"vl4r.v $vd, $rs1", (VL4RE8_V VRM4:$vd, GPRMemZeroOffset:$rs1)>;
 def : InstAlias<"vl8r.v $vd, $rs1", (VL8RE8_V VRM8:$vd, GPRMemZeroOffset:$rs1)>;
-} // Predicates = [HasVInstructions]
+} // Predicates = [HasVInstructions, NotCapMode]
 
 let Predicates = [HasVInstructions] in {
 // Vector Single-Width Integer Add and Subtract

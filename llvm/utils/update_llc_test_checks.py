@@ -61,6 +61,13 @@ def update_test(ti: common.TestInfo):
         if run.filecheck is None:
             common.warn("Skipping non-FileChecked RUN line: " + l)
             continue
+        if ti.args.opt_binary:
+            run.commands = [
+                common.replace_tool_exe(cmd, ti.args.opt_binary)
+                if common.tool_name(cmd) == "opt"
+                else cmd
+                for cmd in run.preprocess
+            ] + [run.tool]
         llc_tool = run.tool.args[0]
         llc_cmd = run.tool.to_shell()
 
@@ -321,6 +328,11 @@ def main():
         "--llc-binary",
         default=None,
         help='The "llc" binary to use to generate the test case',
+    )
+    parser.add_argument(
+        "--opt-binary",
+        default=None,
+        help='The "opt" binary to use to generate the test case (if used for pre-processing)',
     )
     parser.add_argument("--function", help="The function in the test file to update")
     parser.add_argument(

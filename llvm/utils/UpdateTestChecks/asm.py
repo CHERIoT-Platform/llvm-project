@@ -86,7 +86,9 @@ ASM_FUNCTION_M68K_RE = re.compile(
 )
 
 ASM_FUNCTION_MIPS_RE = re.compile(
-    r'^_?(?P<func>[^:]+):[ \t]*#+[ \t]*@"?(?P=func)"?\n[^:]*?'  # f: (name of func)
+    r'^_?(?P<func>[^:]+):[ \t]*#+[ \t]*@"?(?P=func)"?\n'  # f: (name of func)
+    r"(?:\.L(?P=func)\$local:\n)?"
+    r"(?:\s*\.type\s+\.L(?P=func)\$local,@function\n)?[^:]*?"
     r"(?:\s*\.?Ltmp[^:\n]*:\n)?[^:]*?"  # optional .Ltmp<N> for EH
     r"(?:^[ \t]+\.(frame|f?mask|set).*?\n)+"  # Mips+LLVM standard asm prologue
     r"(?P<body>.*?)\n"  # (body of the function)

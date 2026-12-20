@@ -1,6 +1,6 @@
 ; DO NOT EDIT -- This file was generated from test/CodeGen/CHERI-Generic/Inputs/cheri-blockaddress.ll
-; RUN: llc -mtriple=mips64 -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap %s -o - | FileCheck %s --check-prefix=ASM
-; RUN: llc -mtriple=mips64 -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -filetype=obj %s -o - | llvm-readobj -r - | \
+; RUN: llc -mtriple=mips64-unknown-freebsd-purecap -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap %s -o - | FileCheck %s --check-prefix=ASM
+; RUN: llc -mtriple=mips64-unknown-freebsd-purecap -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -filetype=obj %s -o - | llvm-readobj -r - | \
 ; RUN:   FileCheck %s --check-prefix=OBJ '-DCAP_RELOC=R_MIPS_CHERI_CAPABILITY/R_MIPS_NONE/R_MIPS_NONE' -DADDEND=0x1C
 ; See address-of-label-crash.c in clang/test/CodeGen/cheri for the C source code
 

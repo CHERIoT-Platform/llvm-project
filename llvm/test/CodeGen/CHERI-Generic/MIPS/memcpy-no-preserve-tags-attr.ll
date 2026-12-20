@@ -2,7 +2,7 @@
 ; DO NOT EDIT -- This file was generated from test/CodeGen/CHERI-Generic/Inputs/memcpy-no-preserve-tags-attr.ll
 ; Check that the no_preserve_tags annotation on memcpy/memmove intrinsics allows
 ; use to inline struct copies >= capability size.
-; RUN: llc -mtriple=mips64 -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -o - < %s | FileCheck %s
+; RUN: llc -mtriple=mips64-unknown-freebsd-purecap -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -o - < %s | FileCheck %s
 
 %struct.pair = type { i64, i64 }
 

@@ -3,7 +3,7 @@
 ;; After a C13==NULL optimization in the MIPS backend,
 ;; openssl/crypto/bn/bn_x931p.c was failing.
 ;; Check that it works as expected
-; RUN: llc -mtriple=mips64 -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -verify-machineinstrs %s -o - | FileCheck %s --check-prefix=PURECAP
+; RUN: llc -mtriple=mips64-unknown-freebsd-purecap -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -verify-machineinstrs %s -o - | FileCheck %s --check-prefix=PURECAP
 
 declare i32 @b() addrspace(200)
 

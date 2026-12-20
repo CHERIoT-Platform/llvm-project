@@ -315,6 +315,8 @@ class MipsAsmParser : public MCTargetAsmParser, public MipsInstEmitter {
   bool expandAliasImmediate(MCInst &Inst, SMLoc IDLoc, MCStreamer &Out,
                             const MCSubtargetInfo *STI);
 
+  bool checkBranchOffset(const MCOperand &Offset, SMLoc IDLoc);
+
   bool expandBranchImm(MCInst &Inst, SMLoc IDLoc, MCStreamer &Out,
                        const MCSubtargetInfo *STI);
 
@@ -2157,13 +2159,8 @@ bool MipsAsmParser::processInstruction(MCInst &Inst, SMLoc IDLoc,
     case Mips::BNE_MM:
       assert(MCID.getNumOperands() == 3 && "unexpected number of operands");
       Offset = Inst.getOperand(2);
-      if (!Offset.isImm())
-        break; // We'll deal with this situation later on when applying fixups.
-      if (!isIntN(inMicroMipsMode() ? 17 : 18, Offset.getImm()))
-        return Error(IDLoc, "branch target out of range");
-      if (offsetToAlignment(Offset.getImm(),
-                            (inMicroMipsMode() ? Align(2) : Align(4))))
-        return Error(IDLoc, "branch to misaligned address");
+      if (checkBranchOffset(Offset, IDLoc))
+        return true;
       break;
     case Mips::BGEZ:
     case Mips::BGTZ:
@@ -2187,13 +2184,8 @@ bool MipsAsmParser::processInstruction(MCInst &Inst, SMLoc IDLoc,
     case Mips::BC2NEZC_MMR6:
       assert(MCID.getNumOperands() == 2 && "unexpected number of operands");
       Offset = Inst.getOperand(1);
-      if (!Offset.isImm())
-        break; // We'll deal with this situation later on when applying fixups.
-      if (!isIntN(inMicroMipsMode() ? 17 : 18, Offset.getImm()))
-        return Error(IDLoc, "branch target out of range");
-      if (offsetToAlignment(Offset.getImm(),
-                            (inMicroMipsMode() ? Align(2) : Align(4))))
-        return Error(IDLoc, "branch to misaligned address");
+      if (checkBranchOffset(Offset, IDLoc))
+        return true;
       break;
     case Mips::BGEC:    case Mips::BGEC_MMR6:
     case Mips::BLTC:    case Mips::BLTC_MMR6:
@@ -4476,6 +4468,19 @@ bool MipsAsmParser::expandUncondBranchMMPseudo(MCInst &Inst, SMLoc IDLoc,
   return false;
 }
 
+// A numeric branch target is an offset, which must fit the 16-bit offset field
+// of a branch. An expression is checked later when the fixup is applied.
+bool MipsAsmParser::checkBranchOffset(const MCOperand &Offset, SMLoc IDLoc) {
+  if (!Offset.isImm())
+    return false;
+  if (!isIntN(inMicroMipsMode() ? 17 : 18, Offset.getImm()))
+    return Error(IDLoc, "branch target out of range");
+  if (offsetToAlignment(Offset.getImm(),
+                        inMicroMipsMode() ? Align(2) : Align(4)))
+    return Error(IDLoc, "branch to misaligned address");
+  return false;
+}
+
 bool MipsAsmParser::expandBranchImm(MCInst &Inst, SMLoc IDLoc, MCStreamer &Out,
                                     const MCSubtargetInfo *STI) {
   MipsTargetStreamer &TOut = getTargetStreamer();
@@ -4488,6 +4493,8 @@ bool MipsAsmParser::expandBranchImm(MCInst &Inst, SMLoc IDLoc, MCStreamer &Out,
   const MCOperand &MemOffsetOp = Inst.getOperand(2);
   assert((MemOffsetOp.isImm() || MemOffsetOp.isExpr()) &&
          "expected immediate or expression operand");
+  if (checkBranchOffset(MemOffsetOp, IDLoc))
+    return true;
 
   bool IsLikely = false;
 
@@ -4514,7 +4521,7 @@ bool MipsAsmParser::expandBranchImm(MCInst &Inst, SMLoc IDLoc, MCStreamer &Out,
 
   int64_t ImmValue = ImmOp.getImm();
   if (ImmValue == 0) {
-    if (IsLikely) {
+    if (IsLikely && MemOffsetOp.isExpr()) {
       TOut.emitRRX(OpCode, DstRegOp.getReg(), Mips::R0,
                    MCOperand::createExpr(MemOffsetOp.getExpr()), IDLoc, STI);
       TOut.emitRRI(Mips::SLL, Mips::R0, Mips::R0, 0, IDLoc, STI);
@@ -4800,7 +4807,9 @@ bool MipsAsmParser::expandCondBranches(MCInst &Inst, SMLoc IDLoc,
   unsigned PseudoOpcode = Inst.getOpcode();
   MCRegister SrcReg = Inst.getOperand(0).getReg();
   const MCOperand &TrgOp = Inst.getOperand(1);
-  const MCExpr *OffsetExpr = Inst.getOperand(2).getExpr();
+  const MCOperand &OffsetOp = Inst.getOperand(2);
+  if (checkBranchOffset(OffsetOp, IDLoc))
+    return true;
 
   unsigned ZeroSrcOpcode, ZeroTrgOpcode;
   bool ReverseOrderSLT, IsUnsigned, IsLikely, AcceptsEquality;
@@ -4934,37 +4943,31 @@ bool MipsAsmParser::expandCondBranches(MCInst &Inst, SMLoc IDLoc,
     // with GAS' behaviour. However, they may not generate the most efficient
     // code in some circumstances.
     if (PseudoOpcode == Mips::BLT) {
-      TOut.emitRX(Mips::BLTZ, Mips::R0, MCOperand::createExpr(OffsetExpr),
-                  IDLoc, STI);
+      TOut.emitRX(Mips::BLTZ, Mips::R0, OffsetOp, IDLoc, STI);
       return false;
     }
     if (PseudoOpcode == Mips::BLE) {
-      TOut.emitRX(Mips::BLEZ, Mips::R0, MCOperand::createExpr(OffsetExpr),
-                  IDLoc, STI);
+      TOut.emitRX(Mips::BLEZ, Mips::R0, OffsetOp, IDLoc, STI);
       Warning(IDLoc, "branch is always taken");
       return false;
     }
     if (PseudoOpcode == Mips::BGE) {
-      TOut.emitRX(Mips::BGEZ, Mips::R0, MCOperand::createExpr(OffsetExpr),
-                  IDLoc, STI);
+      TOut.emitRX(Mips::BGEZ, Mips::R0, OffsetOp, IDLoc, STI);
       Warning(IDLoc, "branch is always taken");
       return false;
     }
     if (PseudoOpcode == Mips::BGT) {
-      TOut.emitRX(Mips::BGTZ, Mips::R0, MCOperand::createExpr(OffsetExpr),
-                  IDLoc, STI);
+      TOut.emitRX(Mips::BGTZ, Mips::R0, OffsetOp, IDLoc, STI);
       return false;
     }
     if (PseudoOpcode == Mips::BGTU) {
-      TOut.emitRRX(Mips::BNE, Mips::R0, Mips::R0,
-                   MCOperand::createExpr(OffsetExpr), IDLoc, STI);
+      TOut.emitRRX(Mips::BNE, Mips::R0, Mips::R0, OffsetOp, IDLoc, STI);
       return false;
     }
     if (AcceptsEquality) {
       // If both registers are $0 and the pseudo-branch accepts equality, it
       // will always be taken, so we emit an unconditional branch.
-      TOut.emitRRX(Mips::BEQ, Mips::R0, Mips::R0,
-                   MCOperand::createExpr(OffsetExpr), IDLoc, STI);
+      TOut.emitRRX(Mips::BEQ, Mips::R0, Mips::R0, OffsetOp, IDLoc, STI);
       Warning(IDLoc, "branch is always taken");
       return false;
     }
@@ -4988,8 +4991,7 @@ bool MipsAsmParser::expandCondBranches(MCInst &Inst, SMLoc IDLoc,
       // the pseudo-branch will always be taken, so we emit an unconditional
       // branch.
       // This only applies to unsigned pseudo-branches.
-      TOut.emitRRX(Mips::BEQ, Mips::R0, Mips::R0,
-                   MCOperand::createExpr(OffsetExpr), IDLoc, STI);
+      TOut.emitRRX(Mips::BEQ, Mips::R0, Mips::R0, OffsetOp, IDLoc, STI);
       Warning(IDLoc, "branch is always taken");
       return false;
     }
@@ -5007,16 +5009,15 @@ bool MipsAsmParser::expandCondBranches(MCInst &Inst, SMLoc IDLoc,
       // Because only BLEU and BGEU branch on equality, we can use the
       // AcceptsEquality variable to decide when to emit the BEQZ.
       TOut.emitRRX(AcceptsEquality ? Mips::BEQ : Mips::BNE,
-                   IsSrcRegZero ? TrgReg : SrcReg, Mips::R0,
-                   MCOperand::createExpr(OffsetExpr), IDLoc, STI);
+                   IsSrcRegZero ? TrgReg : SrcReg, Mips::R0, OffsetOp, IDLoc,
+                   STI);
       return false;
     }
     // If we have a signed pseudo-branch and one of the registers is $0,
     // we can use an appropriate compare-to-zero branch. We select which one
     // to use in the switch statement above.
     TOut.emitRX(IsSrcRegZero ? ZeroSrcOpcode : ZeroTrgOpcode,
-                IsSrcRegZero ? TrgReg : SrcReg,
-                MCOperand::createExpr(OffsetExpr), IDLoc, STI);
+                IsSrcRegZero ? TrgReg : SrcReg, OffsetOp, IDLoc, STI);
     return false;
   }
 
@@ -5050,8 +5051,7 @@ bool MipsAsmParser::expandCondBranches(MCInst &Inst, SMLoc IDLoc,
 
   TOut.emitRRX(IsLikely ? (AcceptsEquality ? Mips::BEQL : Mips::BNEL)
                         : (AcceptsEquality ? Mips::BEQ : Mips::BNE),
-               ATRegNum, Mips::R0, MCOperand::createExpr(OffsetExpr), IDLoc,
-               STI);
+               ATRegNum, Mips::R0, OffsetOp, IDLoc, STI);
   return false;
 }
 

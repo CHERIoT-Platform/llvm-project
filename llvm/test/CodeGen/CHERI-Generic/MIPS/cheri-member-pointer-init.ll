@@ -1,5 +1,5 @@
 ; DO NOT EDIT -- This file was generated from test/CodeGen/CHERI-Generic/Inputs/cheri-member-pointer-init.ll
-; RUN: llc -mtriple=mips64 -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -cheri-cap-table-abi=pcrel %s -o - | FileCheck %s
+; RUN: llc -mtriple=mips64-unknown-freebsd-purecap -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -cheri-cap-table-abi=pcrel %s -o - | FileCheck %s
 
 ; CHECK-LABEL: global_nonvirt_ptr:
 ; CHECK-NEXT:    .chericap _ZN1A7nonvirtEv

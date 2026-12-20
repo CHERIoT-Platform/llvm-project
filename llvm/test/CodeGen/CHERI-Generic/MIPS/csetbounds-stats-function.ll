@@ -5,7 +5,7 @@
 ;; function on every CHERI backend (the exact size value depends on
 ;; the per-arch instruction encoding; matched by regex).
 ; RUN: rm -f %t.csv
-; RUN: llc -mtriple=mips64 -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap %s -O0 -o /dev/null -filetype=obj \
+; RUN: llc -mtriple=mips64-unknown-freebsd-purecap -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap %s -O0 -o /dev/null -filetype=obj \
 ; RUN:    -collect-csetbounds-output=%t.csv -collect-csetbounds-stats=csv
 ; RUN: FileCheck %s -input-file=%t.csv -check-prefix CSV
 

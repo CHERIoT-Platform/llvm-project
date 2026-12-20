@@ -4,7 +4,7 @@
 ;; intrinsics around a VLA inside a loop, ensuring the saved cap stack
 ;; pointer is restored each iteration so the stack does not grow without
 ;; bound.
-; RUN: llc -mtriple=mips64 -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -O1 %s -o - | FileCheck %s --check-prefix=CHECK
+; RUN: llc -mtriple=mips64-unknown-freebsd-purecap -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -O1 %s -o - | FileCheck %s --check-prefix=CHECK
 
 define void @dynamic_alloca(i32 signext %x) local_unnamed_addr nounwind {
 ; CHECK-LABEL: dynamic_alloca:

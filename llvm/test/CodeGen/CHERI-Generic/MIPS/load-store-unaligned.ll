@@ -1,7 +1,7 @@
 ; DO NOT EDIT -- This file was generated from test/CodeGen/CHERI-Generic/Inputs/load-store-unaligned.ll
 ; Check that expanding unaligned capability loads and stores works (but generates a warning)
 ; RUN: rm -f %t.dbg
-; RUN: llc -mtriple=mips64 -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -verify-machineinstrs %s -o /dev/null -collect-csetbounds-stats=csv 2>%t.dbg
+; RUN: llc -mtriple=mips64-unknown-freebsd-purecap -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -verify-machineinstrs %s -o /dev/null -collect-csetbounds-stats=csv 2>%t.dbg
 ; RUN: FileCheck %s -input-file=%t.dbg -check-prefix=DBG
 
 define ptr addrspace(200) @load_unaligned(ptr addrspace(200) %unaligned) local_unnamed_addr addrspace(200) nounwind {

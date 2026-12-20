@@ -2,8 +2,8 @@
 ; DO NOT EDIT -- This file was generated from test/CodeGen/CHERI-Generic/Inputs/inline-asm-clobber.ll
 ; CHERI-GENERIC-UTC: mir
 ; CHERI-GENERIC-UTC: llc
-; RUN: llc -mtriple=mips64 -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -verify-machineinstrs -o - -O0 %s -stop-after=instruction-select | FileCheck %s -check-prefix MIR
-; RUN: llc -mtriple=mips64 -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -verify-machineinstrs -o - -O3 %s | FileCheck %s -enable-var-scope
+; RUN: llc -mtriple=mips64-unknown-freebsd-purecap -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -verify-machineinstrs -o - -O0 %s -stop-after=instruction-select | FileCheck %s -check-prefix MIR
+; RUN: llc -mtriple=mips64-unknown-freebsd-purecap -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -verify-machineinstrs -o - -O3 %s | FileCheck %s -enable-var-scope
 ;
 ; https://github.com/CTSRD-CHERI/llvm/issues/274
 ;

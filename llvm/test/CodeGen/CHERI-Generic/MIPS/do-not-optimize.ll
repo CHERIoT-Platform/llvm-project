@@ -1,6 +1,6 @@
 ; DO NOT EDIT -- This file was generated from test/CodeGen/CHERI-Generic/Inputs/do-not-optimize.ll
-; RUN: llc -mtriple=mips64 -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -O0 -verify-machineinstrs %s -o - | FileCheck %s
-; RUN: llc -mtriple=mips64 -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -O3 -verify-machineinstrs %s -o - | FileCheck %s
+; RUN: llc -mtriple=mips64-unknown-freebsd-purecap -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -O0 -verify-machineinstrs %s -o - | FileCheck %s
+; RUN: llc -mtriple=mips64-unknown-freebsd-purecap -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -O3 -verify-machineinstrs %s -o - | FileCheck %s
 
 define void @test_C_constraint() addrspace(200) nounwind {
 entry:

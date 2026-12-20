@@ -4,7 +4,7 @@
 ; buffer: a zero memset can use capability stores of the null capability, but a
 ; non-zero memset cannot, so it uses the generic expansion (inline integer
 ; stores on 128-bit-cap targets, a library call on RV32).
-; RUN: llc -mtriple=mips64 -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -verify-machineinstrs -O1 %s -o - | FileCheck %s -check-prefix=CHECK
+; RUN: llc -mtriple=mips64-unknown-freebsd-purecap -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -verify-machineinstrs -O1 %s -o - | FileCheck %s -check-prefix=CHECK
 
 declare void @llvm.memset.p200.i64(ptr addrspace(200) nocapture writeonly, i8, i64, i1 immarg) addrspace(200)
 

@@ -3,8 +3,8 @@
 ; This is not safe if it is an unaligned capability store but we just expand that to
 ; a memcpy in SelectionDAG now. See https://github.com/CTSRD-CHERI/llvm-project/issues/301
 
-; RUN: opt -mtriple=mips64 -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -passes=sroa,instsimplify %s -o - -S | FileCheck %s -check-prefix SROA
-; RUN: opt -mtriple=mips64 -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -passes=sroa,instsimplify %s -o - -S | llc -mtriple=mips64 -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -O2 -verify-machineinstrs - -o - 2>%t.dbg | FileCheck %s
+; RUN: opt -mtriple=mips64-unknown-freebsd-purecap -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -passes=sroa,instsimplify %s -o - -S | FileCheck %s -check-prefix SROA
+; RUN: opt -mtriple=mips64-unknown-freebsd-purecap -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -passes=sroa,instsimplify %s -o - -S | llc -mtriple=mips64-unknown-freebsd-purecap -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -O2 -verify-machineinstrs - -o - 2>%t.dbg | FileCheck %s
 ; RUN: FileCheck %s -check-prefix=DBG -input-file=%t.dbg
 ; DBG:      warning: <unknown>:0:0: in function spgFormLeafTuple void (): found underaligned store of capability type (aligned to 1 bytes instead of 16). Will use memcpy() instead of capability load to preserve tags if it is aligned correctly at runtime
 ; DBG-NEXT: warning: <unknown>:0:0: in function align2_should_call_memcpy void (): found underaligned store of capability type (aligned to 2 bytes instead of 16). Will use memcpy() instead of capability load to preserve tags if it is aligned correctly at runtime

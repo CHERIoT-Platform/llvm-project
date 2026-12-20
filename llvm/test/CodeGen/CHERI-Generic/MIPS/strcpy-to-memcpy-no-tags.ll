@@ -6,8 +6,9 @@
 ; Note: unlike other tests we do want to test attributes in this one.
 ; CHERI-GENERIC-UTC: opt --function-signature
 ; RUN: opt < %s -passes=instcombine -S | FileCheck %s --check-prefix=CHECK-IR
-; RUN: opt < %s -passes=instcombine -S | llc -mtriple=mips64 -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap - -o - | FileCheck %s --check-prefix=CHECK-ASM
+; RUN: opt < %s -passes=instcombine -S | llc -mtriple=mips64-unknown-freebsd-purecap -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap - -o - | FileCheck %s --check-prefix=CHECK-ASM
 target datalayout = "E-m:e-pf200:128:128:128:64-i8:8:32-i16:16:32-i64:64-n32:64-S128-A200-P200-G200"
+target triple = "mips64-unknown-freebsd-purecap"
 
 @str = private unnamed_addr addrspace(200) constant [17 x i8] c"exactly 16 chars\00", align 8
 

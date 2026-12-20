@@ -8,6 +8,7 @@
 ; RUN: opt < %s -passes=instcombine -S | FileCheck %s --check-prefix=CHECK-IR
 ; RUN: opt < %s -passes=instcombine -S | llc -mtriple=riscv32 --relocation-model=pic -target-abi il32pc64f -mattr=+xcheri,+xcheripurecap,+f - -o - | FileCheck %s --check-prefix=CHECK-ASM
 target datalayout = "e-m:e-pf200:64:64:64:32-p:32:32-i64:64-n32-S128-A200-P200-G200"
+target triple = "riscv32"
 
 @str = private unnamed_addr addrspace(200) constant [17 x i8] c"exactly 16 chars\00", align 4
 
@@ -158,6 +159,9 @@ entry:
   %call = call addrspace(200) ptr addrspace(200) @stpncpy(ptr addrspace(200) %dst, ptr addrspace(200) @str, i64 17)
   ret void
 }
+
+!llvm.module.flags = !{!0}
+!0 = !{i32 1, !"target-abi", !"il32pc64f"}
 
 ; UTC_ARGS: --disable
 ; CHECK-IR: attributes #[[ATTR1]] = { nounwind }

@@ -6,6 +6,9 @@
 ; RUN: opt < %s -passes=instcombine -S | FileCheck %s --check-prefix=CHECK-IR
 ; RUN: opt < %s -passes=instcombine -S | llc @PURECAP_HARDFLOAT_ARGS@ - -o - | FileCheck %s --check-prefix=CHECK-ASM
 target datalayout = "@PURECAP_DATALAYOUT@"
+@IF-MIPS@target triple = "mips64-unknown-freebsd-purecap"
+@IF-RISCV32@target triple = "riscv32"
+@IF-RISCV64@target triple = "riscv64"
 
 @str = private unnamed_addr addrspace(200) constant [17 x i8] c"exactly 16 chars\00", align @CAP_RANGE_BYTES@
 
@@ -46,6 +49,11 @@ entry:
   %call = call ptr addrspace(200) @stpncpy(ptr addrspace(200) %dst, ptr addrspace(200) @str, i64 17)
   ret void
 }
+
+@IF-RISCV32@!llvm.module.flags = !{!0}
+@IF-RISCV32@!0 = !{i32 1, !"target-abi", !"il32pc64f"}
+@IF-RISCV64@!llvm.module.flags = !{!0}
+@IF-RISCV64@!0 = !{i32 1, !"target-abi", !"l64pc128d"}
 
 ; UTC_ARGS: --disable
 ; CHECK-IR: attributes #[[ATTR1]] = { nounwind }

@@ -1,8 +1,8 @@
 ; DO NOT EDIT -- This file was generated from test/CodeGen/CHERI-Generic/Inputs/memcpy-unaligned-addrinfo.ll
 ; This used to split the memcpy/memmove in sroa and create broken output
-; RUN: opt -mtriple=mips64 -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -passes=sroa -S %s -o - | FileCheck %s -check-prefix SROA
-; RUN: opt -mtriple=mips64 -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -passes=sroa -S %s -o - | llc -mtriple=mips64 -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -O2 -verify-machineinstrs - -o - | FileCheck %s -check-prefixes=CHECK,WITH-SROA
-; RUN: llc -mtriple=mips64 -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -O2 -verify-machineinstrs %s -o - | FileCheck %s -check-prefixes=CHECK,WITHOUT-SROA
+; RUN: opt -mtriple=mips64-unknown-freebsd-purecap -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -passes=sroa -S %s -o - | FileCheck %s -check-prefix SROA
+; RUN: opt -mtriple=mips64-unknown-freebsd-purecap -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -passes=sroa -S %s -o - | llc -mtriple=mips64-unknown-freebsd-purecap -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -O2 -verify-machineinstrs - -o - | FileCheck %s -check-prefixes=CHECK,WITH-SROA
+; RUN: llc -mtriple=mips64-unknown-freebsd-purecap -mcpu=cheri128 -mattr=+cheri128 --relocation-model=pic -target-abi purecap -O2 -verify-machineinstrs %s -o - | FileCheck %s -check-prefixes=CHECK,WITHOUT-SROA
 target datalayout = "E-m:e-pf200:128:128:128:64-i8:8:32-i16:16:32-i64:64-n32:64-S128-A200-P200-G200"
 
 %struct.addrinfo = type { ptr addrspace(200) }

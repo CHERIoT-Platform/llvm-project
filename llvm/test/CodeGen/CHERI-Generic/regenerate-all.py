@@ -19,13 +19,15 @@ class ArchSpecificValues(object):
     def __init__(self, architecture: str, *, cap_range, cap_width,
                  common_args: list, hybrid_sf_args: list, hybrid_hf_args: list,
                  purecap_sf_args: list, purecap_hf_args: list, datalayout: bytes,
-                 base_architecture: str = None):
+                 base_architecture: str = None, purecap_common_args: list = None):
         self.hybrid_datalayout = datalayout
         self.purecap_datalayout = datalayout + b"-A200-P200-G200"
         self.hybrid_softfloat_args = (" ".join(common_args + hybrid_sf_args)).encode("utf-8")
         self.hybrid_hardfloat_args = (" ".join(common_args + hybrid_hf_args)).encode("utf-8")
-        self.purecap_softfloat_args = (" ".join(common_args + purecap_sf_args)).encode("utf-8")
-        self.purecap_hardfloat_args = (" ".join(common_args + purecap_hf_args)).encode("utf-8")
+        if purecap_common_args is None:
+            purecap_common_args = common_args
+        self.purecap_softfloat_args = (" ".join(purecap_common_args + purecap_sf_args)).encode("utf-8")
+        self.purecap_hardfloat_args = (" ".join(purecap_common_args + purecap_hf_args)).encode("utf-8")
         self.cap_width = cap_width
         self.cap_range = cap_range
         self.name = architecture
@@ -38,6 +40,9 @@ MIPSConfig = ArchSpecificValues(
     "MIPS", cap_range=64, cap_width=128,
     common_args=["-mtriple=mips64", "-mcpu=cheri128", "-mattr=+cheri128",
                  "--relocation-model=pic"],
+    purecap_common_args=["-mtriple=mips64-unknown-freebsd-purecap",
+                         "-mcpu=cheri128", "-mattr=+cheri128",
+                         "--relocation-model=pic"],
     hybrid_sf_args=["-target-abi", "n64", "-mattr=+soft-float"],
     hybrid_hf_args=["-target-abi", "n64"],
     purecap_sf_args=["-target-abi", "purecap", "-mattr=+soft-float"],

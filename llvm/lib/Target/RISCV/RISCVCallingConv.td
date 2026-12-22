@@ -53,6 +53,12 @@ def CSR_IL32PC64D_L64PC128D
 
 def CSR_CHERIOT : CalleeSavedRegs<(add X1, X3, X8, X9, X1_Y, X3_Y, X8_Y, X9_Y)>;
 
+// Minimal CHERIoT cross-compartment callee-saved register set enabled by
+// +cheriot-minimal-ccall-calleesaves. Drops cs0 (X8/X8_Y) and cs1 (X9/X9_Y) so callers
+// spill only live values and the switcher avoids unconditional cs0/cs1 saves,
+// while preserving cra (X1/X1_Y), cgp (X3/X3_Y), and reserved csp (X2_Y).
+def CSR_CHERIOT_CCall : CalleeSavedRegs<(add X1, X3, X1_Y, X3_Y)>;
+
 // Needed for implementation of RISCVRegisterInfo::getNoPreservedMask()
 def CSR_NoRegs : CalleeSavedRegs<(add)>;
 

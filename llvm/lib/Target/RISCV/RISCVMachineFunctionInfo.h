@@ -76,7 +76,7 @@ private:
 
 
   /// Size of on-stack arguments
-  uint64_t StackArgumentSize;
+  uint64_t StackArgumentSize = 0;
 
   /// Is there any vector argument or return?
   bool IsVectorCall = false;
@@ -90,6 +90,13 @@ private:
 
   /// Size of any opaque stack adjustment due to QCI Interrupt instructions.
   unsigned QCIInterruptStackSize = 0;
+
+  /// Peak transient stack bytes pushed around a call to preserve reserved
+  /// cfp/cbp registers (e.g., 16 bytes under CHERIoT
+  /// minimal-ccall-calleesaves), added to default .compartment_exports
+  /// stackSize in RISCVAsmPrinter (explicit minimum-stack-size overrides stay
+  /// unchanged).
+  unsigned CallFPBPSpillSize = 0;
 
   /// Store Frame Indexes for Interrupt-Related CSR Spills.
   SmallVector<int, 2> InterruptCSRFrameIndexes;
@@ -210,6 +217,13 @@ public:
 
   unsigned getQCIInterruptStackSize() const { return QCIInterruptStackSize; }
   void setQCIInterruptStackSize(unsigned Size) { QCIInterruptStackSize = Size; }
+
+  /// Returns peak transient stack bytes used to preserve reserved cfp/cbp
+  /// across clobbering calls (0 unless tight-bracket push/pop was emitted).
+  unsigned getCallFPBPSpillSize() const { return CallFPBPSpillSize; }
+
+  /// Sets peak transient stack bytes used by tight-bracket cfp/cbp call spills.
+  void setCallFPBPSpillSize(unsigned Size) { CallFPBPSpillSize = Size; }
 
   bool useSiFiveInterrupt(const MachineFunction &MF) const {
     InterruptStackKind Kind = getInterruptStackKind(MF);

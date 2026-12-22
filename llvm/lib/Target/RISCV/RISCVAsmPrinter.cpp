@@ -703,8 +703,11 @@ bool RISCVAsmPrinter::runOnMachineFunction(MachineFunction &MF) {
                      stackSize);
       assert(converted && "minimum-stack-size attribute must be an integer");
       (void)converted;
-    } else
-      stackSize = MF.getFrameInfo().getStackSize();
+    } else {
+      const auto *RVFI = MF.getInfo<RISCVMachineFunctionInfo>();
+      stackSize =
+          MF.getFrameInfo().getStackSize() + RVFI->getCallFPBPSpillSize();
+    }
     // FIXME: Get stack size as function attribute if specified
     FNCompartmentEntries.push_back(
         {std::string(Fn.getFnAttribute("cheri-compartment").getValueAsString()),

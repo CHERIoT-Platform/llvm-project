@@ -1882,6 +1882,17 @@ def HasCheriRVC : Predicate<"Subtarget->enableCheriRVCInstrs()">,
                   AssemblerPredicate<(all_of (not FeatureCheriNoRVC)),
                                      "CHERI RVC Instructions">;
 
+// Opt-in CHERIoT cross-compartment ABI policy: omit cs0 (X8_Y) and cs1 (X9_Y)
+// from cross-compartment callee-saved registers while preserving cra (X1_Y),
+// cgp (X3_Y), and reserved csp (X2_Y). Non-ISA feature (never emitted into
+// .riscv.attributes); InlineMustMatch prevents inlining across mismatched ABIs.
+def FeatureCheriotMinimalCCallCalleeSaves
+    : SubtargetFeature<"cheriot-minimal-ccall-calleesaves",
+                       "HasCheriotMinimalCCallCalleeSaves", "true",
+                       "Do not treat cs0/cs1 as callee-saved across CHERIoT "
+                       "compartment calls",
+                       [], InlineMustMatch>;
+
 def FeatureVendorXCheriPureCap
     : RISCVExtension<
           0, 0, "Implements CHERI pure capability mode", [FeatureVendorXCheri]>;

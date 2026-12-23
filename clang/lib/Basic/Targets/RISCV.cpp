@@ -316,8 +316,12 @@ void RISCVTargetInfo::getTargetDefines(const LangOptions &Opts,
     }
 
     // Macros for CHERIoT in the default and bare-metal ABIs.
-    if (ABI == "cheriot" || ABI == "cheriot-baremetal")
+    if (ABI == "cheriot" || ABI == "cheriot-baremetal") {
       Builder.defineMacro("__CHERIOT__", "20260806");
+      if (getTargetOpts().FeatureMap.lookup(
+              "cheriot-minimal-ccall-calleesaves"))
+        Builder.defineMacro("__CHERIOT_MINIMAL_CCALL_CALLEESAVES__");
+    }
     if (ABI == "cheriot-baremetal")
       Builder.defineMacro("__CHERIOT_BAREMETAL__", "20260806");
 

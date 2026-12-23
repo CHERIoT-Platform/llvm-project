@@ -78,6 +78,14 @@ struct RISCVRegisterInfo : public RISCVGenRegisterInfo {
 
   const MCPhysReg *getCalleeSavedRegs(const MachineFunction *MF) const override;
 
+  /// Returns 1 when compressible s0/s1 (cs0/cs1) should be allocated ahead of
+  /// non-compressible t0..t2 (ct0..ct2) — in CHERIoT compartment functions
+  /// under +cheriot-minimal-ccall-calleesaves with Zca (and CHERI RVC when
+  /// IsCap is true) — or 0 to keep the default allocation order. Must depend
+  /// strictly on (Subtarget, CallingConv) so RegisterClassInfo invalidates via
+  /// TRI/CSRs.
+  static unsigned getGPRAllocationOrder(const MachineFunction &MF, bool IsCap);
+
   const TargetRegisterClass *getConstrainedRegClassForOperand(
       const MachineOperand &MO, const MachineRegisterInfo &MRI) const override;
 

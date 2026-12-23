@@ -236,6 +236,17 @@ void riscv::getRISCVTargetFeatures(const Driver &D, const llvm::Triple &Triple,
   for (const std::string &TF : TuneFeatures)
     Features.push_back(Args.MakeArgString(TF));
 
+  // -m[no-]cheriot-minimal-ccall-calleesaves is only valid for CHERIoT ABIs.
+  if (const Arg *A =
+          Args.getLastArg(options::OPT_mcheriot_minimal_ccall_calleesaves,
+                          options::OPT_mno_cheriot_minimal_ccall_calleesaves)) {
+    StringRef ABI = getRISCVABI(Args, Triple);
+    if (ABI != "cheriot" && ABI != "cheriot-baremetal") {
+      D.Diag(clang::diag::err_drv_unsupported_opt_for_target)
+          << A->getSpelling() << Triple.getTriple();
+    }
+  }
+
   // Now add any that the user explicitly requested on the command line,
   // which may override the defaults.
   handleTargetFeaturesGroup(D, Triple, Args, Features,

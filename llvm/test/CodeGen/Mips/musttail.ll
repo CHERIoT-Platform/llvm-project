@@ -62,9 +62,8 @@ define i32 @test_musttail_many_args(i32 %a, i32 %b, i32 %c, i32 %d, i32 %e, i32 
 ; MIPS32-NEXT:    sw $2, 20($sp)
 ; MIPS32-NEXT:    sw $1, 24($sp)
 ; MIPS32-NEXT:    lw $1, 28($sp)
-; MIPS32-NEXT:    sw $1, 28($sp)
 ; MIPS32-NEXT:    j many_args_callee
-; MIPS32-NEXT:    nop
+; MIPS32-NEXT:    sw $1, 28($sp)
 ;
 ; MIPS64-LABEL: test_musttail_many_args:
 ; MIPS64:       # %bb.0:
@@ -104,16 +103,14 @@ define i32 @test_musttail_struct(%struct.large %s, i32 %x) {
 ; MIPS32-NEXT:    sw $2, 24($sp)
 ; MIPS32-NEXT:    sw $1, 28($sp)
 ; MIPS32-NEXT:    lw $1, 32($sp)
-; MIPS32-NEXT:    sw $1, 32($sp)
 ; MIPS32-NEXT:    j callee_with_struct
-; MIPS32-NEXT:    nop
+; MIPS32-NEXT:    sw $1, 32($sp)
 ;
 ; MIPS64-LABEL: test_musttail_struct:
 ; MIPS64:       # %bb.0:
 ; MIPS64-NEXT:    ld $1, 0($sp)
-; MIPS64-NEXT:    sd $1, 0($sp)
 ; MIPS64-NEXT:    j callee_with_struct
-; MIPS64-NEXT:    nop
+; MIPS64-NEXT:    sd $1, 0($sp)
   %ret = musttail call i32 @callee_with_struct(%struct.large %s, i32 %x)
   ret i32 %ret
 }

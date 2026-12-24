@@ -12,7 +12,7 @@ import lit.Test
 import lit.TestRunner
 import lit.util
 from .base import TestFormat
-from lit.TestRunner import CheriTestMode
+from lit.CheriTestMode import CheriTestMode
 from collections.abc import Iterator
 from typing import TYPE_CHECKING
 

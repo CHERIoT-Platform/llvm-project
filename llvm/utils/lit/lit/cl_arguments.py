@@ -6,7 +6,7 @@ import sys
 
 import lit.reports
 import lit.util
-from lit.LitConfig import CheriTestMode
+from lit.CheriTestMode import CheriTestMode
 
 
 

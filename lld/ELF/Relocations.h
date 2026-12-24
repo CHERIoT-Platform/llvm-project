@@ -23,7 +23,7 @@ class Undefined;
 class Symbol;
 class InputSection;
 class OutputSection;
-class RelocationBaseSection;
+class RelocationSection;
 struct ELFSyncStream;
 
 // Represents a relocation type, such as R_X86_64_PC32 or R_ARM_THM_CALL.
@@ -355,7 +355,7 @@ static inline int64_t getAddend(const typename ELFT::Crel &rel) {
 void printLocationMessage(ELFSyncStream &stream, const InputSection &s,
                           const Symbol &sym, uint64_t off);
 
-RelocationBaseSection &getIRelativeSection(Ctx &ctx);
+RelocationSection &getIRelativeSection(Ctx &ctx);
 
 // Returns true if Expr refers a GOT entry. Note that this function returns
 // false for TLS variables even though they need GOT, because TLS variables uses

@@ -243,6 +243,7 @@ bool CodeGenTargetMachineImpl::addPassesToEmitFile(
       PM.add(createPrintMIRPass(Out));
   }
 
+  PassConfig->addMIR2VecPrinters();
   PM.add(createFreeMachineFunctionPass());
   return false;
 }

@@ -78,8 +78,8 @@ class MipsGotSection;
 class PPC64LongBranchTargetSection;
 class PackageMetadataNote;
 class PltSection;
-class RelocationBaseSection;
-class RelrBaseSection;
+class RelocationSection;
+class RelrSection;
 class RelroPaddingSection;
 class StringTableSection;
 class SymbolTableBaseSection;
@@ -660,10 +660,10 @@ struct InStruct {
   std::unique_ptr<MemtagGlobalDescriptors> memtagGlobalDescriptors;
   std::unique_ptr<PackageMetadataNote> packageMetadataNote;
   std::unique_ptr<PltSection> plt;
-  std::unique_ptr<RelocationBaseSection> relaDyn;
-  std::unique_ptr<RelocationBaseSection> relaPlt;
-  std::unique_ptr<RelrBaseSection> relrAuthDyn;
-  std::unique_ptr<RelrBaseSection> relrDyn;
+  std::unique_ptr<RelocationSection> relaDyn;
+  std::unique_ptr<RelocationSection> relaPlt;
+  std::unique_ptr<RelrSection> relrAuthDyn;
+  std::unique_ptr<RelrSection> relrDyn;
   std::unique_ptr<RelroPaddingSection> relroPadding;
   std::unique_ptr<StringTableSection> dynStrTab;
   std::unique_ptr<SymbolTableBaseSection> dynSymTab;
@@ -693,7 +693,7 @@ struct InStruct {
   // Non-SHF_ALLOC sections
   std::unique_ptr<SyntheticSection> debugNames;
   std::unique_ptr<GdbIndexSection> gdbIndex;
-  std::unique_ptr<RelocationBaseSection> relaTgot;
+  std::unique_ptr<RelocationSection> relaTgot;
   std::unique_ptr<StringTableSection> shStrTab;
   std::unique_ptr<StringTableSection> strTab;
   std::unique_ptr<SymbolTableBaseSection> symTab;

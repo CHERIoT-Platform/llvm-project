@@ -208,7 +208,7 @@ BitVector RISCVRegisterInfo::getReservedRegs(const MachineFunction &MF) const {
   // Reserve the base register if we need to realign the stack and allocate
   // variable-sized objects at runtime.
   if (TFI->hasBP(MF))
-    markSuperRegs(Reserved, RISCV::X9); // bp
+    markSuperRegs(Reserved, RISCV::X9_H); // bp
 
   markSuperRegs(Reserved, RISCV::X0_Y); // cnull
   markSuperRegs(Reserved, RISCV::X2_Y); // csp

@@ -80,11 +80,6 @@ public:
   // This is a workaround for CHERI to add local symbols to .dynsym for relocations
   Defined *ensureSymbolWillBeInDynsym(Symbol* original);
 
-  // Comdat groups define "link once" sections. If two comdat groups have the
-  // same name, only one of them is linked, and the other is ignored. This map
-  // is used to uniquify them.
-  llvm::DenseMap<llvm::CachedHashStringRef, const InputFile *> comdatGroups;
-
   // Removed upstream, needed for CHERI
   SmallVector<Symbol *, 0> &getSymbols() { return symVector; }
   

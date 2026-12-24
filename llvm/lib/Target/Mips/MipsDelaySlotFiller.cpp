@@ -446,7 +446,7 @@ void RegDefsUses::init(const MachineInstr &MI) {
       // so we should not count it as a def for the delay slot filler.
       // Otherwise we can't move the restore of $cgp prior to the next call into
       // delay slots.
-      if (Reg == Mips::C26)
+      if (Reg == Mips::C26 || Reg == Mips::R1)
         continue;
       Defs.set(Reg);
     }

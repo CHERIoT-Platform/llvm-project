@@ -308,7 +308,7 @@ public:
   void replace(InputSection *other);
 
 private:
-  template <typename ELFT> void parseCompressedHeader(Ctx &);
+  void parseCompressedHeader(Ctx &);
   void decompress() const;
   void addRelocCap(Ctx &ctx, const Relocation &r);
 

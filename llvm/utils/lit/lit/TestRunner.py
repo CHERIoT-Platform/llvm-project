@@ -23,7 +23,7 @@ import lit.util
 import lit.builtin_commands.cat as builtin_cat
 import lit.builtin_commands.diff as builtin_diff
 from lit.BooleanExpression import BooleanExpression
-from lit.TestingConfig import CheriTestMode
+from lit.CheriTestMode import CheriTestMode
 from lit.ShCommands import Command
 from lit.ShellEnvironment import (
     ByteWriter,

@@ -150,7 +150,7 @@ class CheriStoreCond_r<bits<5> op, string opcodestr, RegisterClass rs2Class,
 let hasSideEffects = 0, mayLoad = 1, mayStore = 0 in
 class LR_C_r<bit aq, bit rl, bits<3> funct3, string opcodestr>
     : RVInstRAtomic<0b00010, aq, rl, funct3, OPC_AMO,
-                    (outs YGPR:$rd), (ins GPRMemZeroOffset:$rs1),
+                    (outs YGPR:$rd), (ins BasePtrZeroOffset:$rs1),
                     opcodestr, "$rd, $rs1"> {
   let rs2 = 0;
 }
@@ -166,7 +166,7 @@ let hasSideEffects = 0, mayLoad = 1, mayStore = 1 in
 class AMO_C_rr<bits<5> funct5, bit aq, bit rl, bits<3> funct3, string opcodestr,
                RegisterClass rdClass>
     : RVInstRAtomic<funct5, aq, rl, funct3, OPC_AMO,
-                    (outs rdClass:$rd), (ins YGPR:$rs2, GPRMemZeroOffset:$rs1),
+                    (outs rdClass:$rd), (ins YGPR:$rs2, BasePtrZeroOffset:$rs1),
                     opcodestr, "$rd, $rs2, $rs1">;
 
 multiclass AMO_C_rr_aq_rl<string YLenstr, bits<5> funct5, bits<3> funct3,
@@ -572,50 +572,50 @@ def CLoadTags : Cheri_r<0x12, "cloadtags", GPR, YGPRMemZeroOffset>;
 //===----------------------------------------------------------------------===//
 
 let Predicates = [HasCheri] in {
-def LB_DDC  : CheriLoad_r<0b00000, "lb.ddc",  GPR, GPRMemZeroOffset>,
+def LB_DDC  : CheriLoad_r<0b00000, "lb.ddc",  GPR, BasePtrZeroOffset>,
               Sched<[WriteLDB, ReadMemBase]>;
-def LH_DDC  : CheriLoad_r<0b00001, "lh.ddc",  GPR, GPRMemZeroOffset>,
+def LH_DDC  : CheriLoad_r<0b00001, "lh.ddc",  GPR, BasePtrZeroOffset>,
               Sched<[WriteLDH, ReadMemBase]>;
-def LW_DDC  : CheriLoad_r<0b00010, "lw.ddc",  GPR, GPRMemZeroOffset>,
+def LW_DDC  : CheriLoad_r<0b00010, "lw.ddc",  GPR, BasePtrZeroOffset>,
               Sched<[WriteLDW, ReadMemBase]>;
-def LBU_DDC : CheriLoad_r<0b00100, "lbu.ddc", GPR, GPRMemZeroOffset>,
+def LBU_DDC : CheriLoad_r<0b00100, "lbu.ddc", GPR, BasePtrZeroOffset>,
               Sched<[WriteLDB, ReadMemBase]>;
-def LHU_DDC : CheriLoad_r<0b00101, "lhu.ddc", GPR, GPRMemZeroOffset>,
+def LHU_DDC : CheriLoad_r<0b00101, "lhu.ddc", GPR, BasePtrZeroOffset>,
               Sched<[WriteLDH, ReadMemBase]>;
 }
 
 let Predicates = [HasCheri, IsRV64] in {
-def LWU_DDC : CheriLoad_r<0b00110, "lwu.ddc", GPR, GPRMemZeroOffset>,
+def LWU_DDC : CheriLoad_r<0b00110, "lwu.ddc", GPR, BasePtrZeroOffset>,
               Sched<[WriteLDW, ReadMemBase]>;
-def LD_DDC  : CheriLoad_r<0b00011, "ld.ddc",  GPR, GPRMemZeroOffset>,
+def LD_DDC  : CheriLoad_r<0b00011, "ld.ddc",  GPR, BasePtrZeroOffset>,
               Sched<[WriteLDD, ReadMemBase]>;
 }
 
 let DecoderNamespace = "RISCV32Only_",
     Predicates = [HasCheri, IsRV32] in
-def LC_DDC_64  : CheriLoad_r<0b00011, "lc.ddc", YGPR, GPRMemZeroOffset>,
+def LC_DDC_64  : CheriLoad_r<0b00011, "lc.ddc", YGPR, BasePtrZeroOffset>,
                  Sched<[WriteLDC, ReadMemBase]>;
 
 let Predicates = [HasCheri, IsRV64] in
-def LC_DDC_128 : CheriLoad_r<0b10111, "lc.ddc", YGPR, GPRMemZeroOffset>,
+def LC_DDC_128 : CheriLoad_r<0b10111, "lc.ddc", YGPR, BasePtrZeroOffset>,
                  Sched<[WriteLDC, ReadMemBase]>;
 
 let Predicates = [HasCheri] in {
-def SB_DDC  : CheriStore_r<0b00000, "sb.ddc", GPR, GPRMemZeroOffset>;
-def SH_DDC  : CheriStore_r<0b00001, "sh.ddc", GPR, GPRMemZeroOffset>;
-def SW_DDC  : CheriStore_r<0b00010, "sw.ddc", GPR, GPRMemZeroOffset>;
+def SB_DDC  : CheriStore_r<0b00000, "sb.ddc", GPR, BasePtrZeroOffset>;
+def SH_DDC  : CheriStore_r<0b00001, "sh.ddc", GPR, BasePtrZeroOffset>;
+def SW_DDC  : CheriStore_r<0b00010, "sw.ddc", GPR, BasePtrZeroOffset>;
 }
 
 let Predicates = [HasCheri, IsRV64] in {
-def SD_DDC  : CheriStore_r<0b00011, "sd.ddc", GPR, GPRMemZeroOffset>;
+def SD_DDC  : CheriStore_r<0b00011, "sd.ddc", GPR, BasePtrZeroOffset>;
 }
 
 let DecoderNamespace = "RISCV32Only_",
     Predicates = [HasCheri, IsRV32] in
-def SC_DDC_64  : CheriStore_r<0b00011, "sc.ddc", YGPR, GPRMemZeroOffset>;
+def SC_DDC_64  : CheriStore_r<0b00011, "sc.ddc", YGPR, BasePtrZeroOffset>;
 
 let Predicates = [HasCheri, IsRV64] in
-def SC_DDC_128 : CheriStore_r<0b00100, "sc.ddc", YGPR, GPRMemZeroOffset>;
+def SC_DDC_128 : CheriStore_r<0b00100, "sc.ddc", YGPR, BasePtrZeroOffset>;
 
 let Predicates = [HasCheri] in {
 def LB_CAP  : CheriLoad_r<0b01000, "lb.cap",  GPR, YGPRMemZeroOffset>;
@@ -655,20 +655,20 @@ let Predicates = [HasCheri, IsRV64] in
 def SC_CAP_128 : CheriStore_r<0b01100, "sc.cap", YGPR, YGPRMemZeroOffset>;
 
 let Predicates = [HasCheri, HasStdExtA] in {
-def LR_B_DDC  : CheriLoad_r<0b10000, "lr.b.ddc",  GPR, GPRMemZeroOffset>;
-def LR_H_DDC  : CheriLoad_r<0b10001, "lr.h.ddc",  GPR, GPRMemZeroOffset>;
-def LR_W_DDC  : CheriLoad_r<0b10010, "lr.w.ddc",  GPR, GPRMemZeroOffset>;
+def LR_B_DDC  : CheriLoad_r<0b10000, "lr.b.ddc",  GPR, BasePtrZeroOffset>;
+def LR_H_DDC  : CheriLoad_r<0b10001, "lr.h.ddc",  GPR, BasePtrZeroOffset>;
+def LR_W_DDC  : CheriLoad_r<0b10010, "lr.w.ddc",  GPR, BasePtrZeroOffset>;
 }
 
 let Predicates = [HasCheri, HasStdExtA, IsRV64] in
-def LR_D_DDC  : CheriLoad_r<0b10011, "lr.d.ddc",  GPR, GPRMemZeroOffset>;
+def LR_D_DDC  : CheriLoad_r<0b10011, "lr.d.ddc",  GPR, BasePtrZeroOffset>;
 
 let DecoderNamespace = "RISCV32Only_",
     Predicates = [HasCheri, HasStdExtA, IsRV32] in
-def LR_C_DDC_64  : CheriLoad_r<0b10011, "lr.c.ddc", YGPR, GPRMemZeroOffset>;
+def LR_C_DDC_64  : CheriLoad_r<0b10011, "lr.c.ddc", YGPR, BasePtrZeroOffset>;
 
 let Predicates = [HasCheri, HasStdExtA, IsRV64] in
-def LR_C_DDC_128 : CheriLoad_r<0b10100, "lr.c.ddc", YGPR, GPRMemZeroOffset>;
+def LR_C_DDC_128 : CheriLoad_r<0b10100, "lr.c.ddc", YGPR, BasePtrZeroOffset>;
 
 let Predicates = [HasCheri, HasStdExtA] in {
 def LR_B_CAP  : CheriLoad_r<0b11000, "lr.b.cap",  GPR, YGPRMemZeroOffset>;
@@ -687,20 +687,20 @@ let Predicates = [HasCheri, HasStdExtA, IsRV64] in
 def LR_C_CAP_128 : CheriLoad_r<0b11100, "lr.c.cap", YGPR, YGPRMemZeroOffset>;
 
 let Predicates = [HasCheri, HasStdExtA] in {
-def SC_B_DDC  : CheriStoreCond_r<0b10000, "sc.b.ddc",  GPR, GPRMemZeroOffset>;
-def SC_H_DDC  : CheriStoreCond_r<0b10001, "sc.h.ddc",  GPR, GPRMemZeroOffset>;
-def SC_W_DDC  : CheriStoreCond_r<0b10010, "sc.w.ddc",  GPR, GPRMemZeroOffset>;
+def SC_B_DDC  : CheriStoreCond_r<0b10000, "sc.b.ddc",  GPR, BasePtrZeroOffset>;
+def SC_H_DDC  : CheriStoreCond_r<0b10001, "sc.h.ddc",  GPR, BasePtrZeroOffset>;
+def SC_W_DDC  : CheriStoreCond_r<0b10010, "sc.w.ddc",  GPR, BasePtrZeroOffset>;
 }
 
 let Predicates = [HasCheri, HasStdExtA, IsRV64] in
-def SC_D_DDC  : CheriStoreCond_r<0b10011, "sc.d.ddc",  GPR, GPRMemZeroOffset>;
+def SC_D_DDC  : CheriStoreCond_r<0b10011, "sc.d.ddc",  GPR, BasePtrZeroOffset>;
 
 let DecoderNamespace = "RISCV32Only_",
     Predicates = [HasCheri, HasStdExtA, IsRV32] in
-def SC_C_DDC_64  : CheriStoreCond_r<0b10011, "sc.c.ddc", YGPR, GPRMemZeroOffset>;
+def SC_C_DDC_64  : CheriStoreCond_r<0b10011, "sc.c.ddc", YGPR, BasePtrZeroOffset>;
 
 let Predicates = [HasCheri, HasStdExtA, IsRV64] in
-def SC_C_DDC_128 : CheriStoreCond_r<0b10100, "sc.c.ddc", YGPR, GPRMemZeroOffset>;
+def SC_C_DDC_128 : CheriStoreCond_r<0b10100, "sc.c.ddc", YGPR, BasePtrZeroOffset>;
 
 let Predicates = [HasCheri, HasStdExtA] in {
 def SC_B_CAP  : CheriStoreCond_r<0b11000, "sc.b.cap",  GPR, YGPRMemZeroOffset>;

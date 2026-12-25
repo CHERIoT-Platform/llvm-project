@@ -3577,8 +3577,8 @@ class CompartmentReportWriter {
         for (auto &importValue : *imports)
           if (auto *importEntry = importValue.getAsObject()) {
             if (*importEntry->getString("kind") == "MMIO") {
-              const uint32_t start = *importEntry->getInteger("start");
-              const uint32_t end = start + *importEntry->getInteger("length");
+              const uint64_t start = *importEntry->getInteger("start");
+              const uint64_t end = start + *importEntry->getInteger("length");
               // Skip any entries that aren't in the shared object range.
               if ((start < preSharedObjectStart) ||
                   (start >= preSharedObjectEnd))

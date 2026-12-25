@@ -3469,8 +3469,6 @@ class CompartmentReportWriter {
               }
             }
             imports.push_back(std::move(importEntry));
-            // FIXME: Error if sym->isLocal() and the export table is not
-            // the one corresponding to the import table.
             return true;
           }
         }

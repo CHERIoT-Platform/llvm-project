@@ -3756,7 +3756,8 @@ class CompartmentReportWriter {
         }
         if (inSec->name == ".compartment_import_table") {
           addImports(ctx, compartmentName,
-                     {reinterpret_cast<ImportTableEntry *>(outputStart),
+                     {reinterpret_cast<ImportTableEntry *>(outputStart +
+                                                           inSec->outSecOff),
                       inSec->getSize() / sizeof(ImportTableEntry)});
         } else
           addInput(inSec, inputs);

@@ -269,13 +269,9 @@ void CheriCapRelocsSection::addReloc(
   auto sourceMsg = [&]() -> std::string { return loc.toString(ctx); };
   if (isa<Symbol *>(target.symOrSec) && target.sym()->isUndefined() &&
       !target.sym()->isUndefWeak()) {
-    auto diag = (ctx.arg.unresolvedSymbols == UnresolvedPolicy::ReportError)
+    auto diag = ctx.arg.unresolvedSymbols == UnresolvedPolicy::ReportError
                     ? Err(ctx)
-                : (errorHandler().fatalWarnings) ? Msg(ctx)
-                                                 : Warn(ctx);
-    if (errorHandler().fatalWarnings) {
-      diag << "warning: ";
-    }
+                    : Warn(ctx);
     diag << "cap_reloc against undefined symbol: " << toStr(ctx, *target.sym())
          << "\n>>> referenced by " << sourceMsg();
   }

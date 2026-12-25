@@ -1427,6 +1427,39 @@ void InputSectionBase::adjustSplitStackFunctionPrologues(Ctx &ctx, uint8_t *buf,
     switchMorestackCallsToMorestackNonSplit(ctx, prologues, morestackCalls);
 }
 
+// Report an error if a CHERIoT import table refers to part of another file's
+// export table that isn't an entry with a global symbol. The loader resolves
+// imports by address, so it would accept these.
+static void checkCheriotImports(Ctx &ctx, const InputSection &sec,
+                                const uint8_t *buf) {
+  if (!ctx.arg.isCheriot || ctx.arg.relocatable ||
+      sec.name != ".compartment_import_table")
+    return;
+
+  for (InputSectionBase *exports : ctx.inputSections) {
+    // The switcher's export table has its own name.
+    if ((exports->name != ".compartment_export_table" &&
+         exports->name != ".cheriot_export_table") ||
+        !exports->isLive() || exports->file == sec.file)
+      continue;
+    for (uint64_t off = 0; off + 8 <= sec.getSize(); off += 8) {
+      // The low bit of the address marks library calls.
+      uint64_t value = (read32(ctx, buf + off) & ~1) - exports->getVA();
+      if (value >= exports->getSize())
+        continue;
+      // An entry can also have local symbols if it has aliases.
+      if (none_of(exports->file->getSymbols(), [&](Symbol *sym) {
+            auto *d = dyn_cast<Defined>(sym);
+            return d && d->section == exports && d->value == value &&
+                   !d->isLocal();
+          }))
+        Err(ctx) << sec.getObjMsg(off) << ": import refers to "
+                 << exports->getObjMsg(value)
+                 << ", which is not an exported entry";
+    }
+  }
+}
+
 template <class ELFT> void InputSection::writeTo(Ctx &ctx, uint8_t *buf) {
   if (LLVM_UNLIKELY(type == SHT_NOBITS))
     return;
@@ -1460,6 +1493,7 @@ template <class ELFT> void InputSection::writeTo(Ctx &ctx, uint8_t *buf) {
       Err(ctx) << this << ": decompress failed: " << std::move(e);
     uint8_t *bufEnd = buf + size;
     relocate<ELFT>(ctx, buf, bufEnd);
+    checkCheriotImports(ctx, *this, buf);
     return;
   }
 
@@ -1467,6 +1501,7 @@ template <class ELFT> void InputSection::writeTo(Ctx &ctx, uint8_t *buf) {
   // and then apply relocations.
   memcpy(buf, content().data(), content().size());
   relocate<ELFT>(ctx, buf, buf + content().size());
+  checkCheriotImports(ctx, *this, buf);
 }
 
 void InputSection::replace(InputSection *other) {

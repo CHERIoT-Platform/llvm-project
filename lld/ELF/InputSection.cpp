@@ -1516,15 +1516,31 @@ static void checkCheriotSealingKeys(Ctx &ctx, const InputSection &sec,
   }
 }
 
+static void checkCheriotExportOffsets(Ctx &ctx, const InputSection &sec) {
+  ArrayRef<Relocation> relocs = sec.relocs();
+  for (size_t i = 0; i + 1 < relocs.size(); ++i) {
+    const Relocation &add = relocs[i], &sub = relocs[i + 1];
+    if (add.type != R_RISCV_ADD16 || sub.type != R_RISCV_SUB16)
+      continue;
+    uint64_t off =
+        add.sym->getVA(ctx, add.addend) - sub.sym->getVA(ctx, sub.addend);
+    // Function offsets in the export table are 16 bits.
+    if (!isUInt<16>(off))
+      Err(ctx) << &sec << ": offset " << off << " of exported function '"
+               << add.sym->getName() << "' does not fit in 16 bits";
+  }
+}
+
 static void checkCheriotSection(Ctx &ctx, const InputSection &sec,
                                 const uint8_t *buf) {
   if (!ctx.arg.isCheriot || ctx.arg.relocatable)
     return;
   if (sec.name == ".compartment_import_table")
     checkCheriotImports(ctx, sec, buf);
-  else if (sec.name == ".compartment_export_table")
+  else if (sec.name == ".compartment_export_table") {
     checkCheriotSealingKeys(ctx, sec, buf);
-  else if (sec.name.starts_with(".cheriot_initialiser."))
+    checkCheriotExportOffsets(ctx, sec);
+  } else if (sec.name.starts_with(".cheriot_initialiser."))
     checkCheriotInitialisers(ctx, sec, buf);
 }
 

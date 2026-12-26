@@ -10,7 +10,6 @@
 #define LLD_ELF_ARCH_CHERIOT_H
 
 #include "llvm/Support/Endian.h"
-#include <cassert>
 #include <cstdint>
 
 namespace lld::elf {
@@ -53,7 +52,6 @@ struct ExportTableEntry {
     const char *interrupt_status[] = {"inherit", "enabled", "disabled",
                                       "invalid"};
     int field = (flags & interruptStatusMask) >> 3;
-    assert(field < 3);
     return interrupt_status[field];
   }
 

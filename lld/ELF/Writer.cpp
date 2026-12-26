@@ -3269,6 +3269,7 @@ void Writer::openFile() {
   }
 
   unlinkAsync(ctx.arg.outputFile);
+  unlinkAsync(ctx.arg.compartmentReportFile);
   unsigned flags = 0;
   if (!ctx.arg.relocatable)
     flags |= FileOutputBuffer::F_executable;
@@ -3399,12 +3400,19 @@ class CompartmentReportWriter {
                   "' imports non-existent sealed object");
             continue;
           }
-          if (sym->getSize(ctx) != entry.length)
+          if (sym->getSize(ctx) != entry.length) {
             error("Import from compartment '" + compartmentName +
                   "' refers to sealed object '" + sym->getName() +
-                  " with length " + utostr(sym->getSize(ctx)) +
+                  "' with length " + utostr(sym->getSize(ctx)) +
                   " but requests an import of length " + utostr(entry.length) +
                   ".");
+            continue;
+          }
+          if (entry.length < sizeof(uint64_t)) {
+            error("Sealed object '" + sym->getName() + "' for compartment '" +
+                  compartmentName + "' is smaller than its header");
+            continue;
+          }
           uint32_t sealingType = read<uint32_t>(sealedObjects->offset + start);
           auto *sealingSec =
               findInputSection(compartmentExportTables, sealingType);
@@ -3849,6 +3857,8 @@ class CompartmentReportWriter {
         error(
             toString(i.first) +
             " contains an export table that was not attached to a compartment");
+    if (errorCount())
+      return;
     std::error_code ec;
     raw_fd_ostream out(file, ec, sys::fs::OF_TextWithCRLF);
     if (ec)

@@ -2653,13 +2653,19 @@ static void handleCHERICompartmentName(Sema &S, Decl *D, const ParsedAttr &Attr,
 }
 
 static void handleInterruptState(Sema &S, Decl *D, const ParsedAttr &Attr) {
-  // FIXME: Add error message
-  if (!Attr.isArgIdent(0))
+  if (!Attr.isArgIdent(0)) {
+    S.Diag(Attr.getLoc(), diag::err_attribute_argument_type)
+        << Attr << AANT_ArgumentIdentifier;
     return;
+  }
   IdentifierLoc *Loc = Attr.getArgAsIdent(0);
   StringRef Str = Loc->getIdentifierInfo()->getName();
   InterruptStateAttr::InterruptState State;
-  InterruptStateAttr::ConvertStrToInterruptState(Str, State);
+  if (!InterruptStateAttr::ConvertStrToInterruptState(Str, State)) {
+    S.Diag(Loc->getLoc(), diag::err_cheriot_invalid_interrupt_state)
+        << Loc->getIdentifierInfo();
+    return;
+  }
   D->addAttr(::new (S.Context) InterruptStateAttr(S.Context, Attr, State));
 }
 

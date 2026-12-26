@@ -35,6 +35,8 @@ public:
   RISCVExpandPseudoPreEmitImpl(CHERIoTImportedObjectSet &Imports)
     : ImportedObjects(Imports) {}
 
+  bool run(MachineFunction &MF);
+
 private:
   bool expandMI(MachineBasicBlock &MBB, MachineBasicBlock::iterator MBBI,
                 MachineBasicBlock::iterator &NextMBBI) const override;
@@ -122,7 +124,8 @@ private:
    * Helper that inserts a load from the import table identified by an import
    * and export table entry symbol.
    *
-   * Calls the result if `CallImportTarget` is true.
+   * Calls the result if `CallImportTarget` is true.  No import table entry is
+   * emitted if `ExportSymbol` is null.
    */
   MachineBasicBlock *
   insertLoadOfImportTable(MachineBasicBlock &MBB,
@@ -131,6 +134,12 @@ private:
                           const StringRef ImportName, Register DestReg,
                           bool IsLibrary, bool IsPublic, bool CallImportTarget,
                           const MachineInstr* OriginalCall) const;
+  /// Add a function to the import table.
+  void addImport(StringRef ImportName, StringRef ExportName, StringRef Name,
+                 bool IsLibrary, bool IsPublic) const;
+  /// Add the imports that other files need to use a callback defined in this
+  /// one, because its export is local.
+  void addCallbackImports(const Function &Fn) const;
 };
 
 class RISCVExpandPseudoPreEmitLegacy : public MachineFunctionPass {
@@ -150,6 +159,15 @@ public:
 };
 
 } // anonymous namespace
+
+bool RISCVExpandPseudoPreEmitImpl::run(MachineFunction &MF) {
+  const Function &Fn = MF.getFunction();
+  if (Fn.getCallingConv() == CallingConv::CHERIoT_CompartmentCall &&
+      Fn.hasExternalLinkage())
+    addCallbackImports(Fn);
+
+  return RISCVExpandPseudoImplBase::run(MF);
+}
 
 bool RISCVExpandPseudoPreEmitImpl::expandMI(
     MachineBasicBlock &MBB, MachineBasicBlock::iterator MBBI,
@@ -324,6 +342,12 @@ MachineBasicBlock *RISCVExpandPseudoPreEmitImpl::insertLoadOfImportTable(
   // it will remain valid for the duration of codegen.
   MCSymbol *ImportSymbol = MF->getContext().getOrCreateSymbol(ImportEntryName);
   MCSymbol *ExportSymbol = MF->getContext().getOrCreateSymbol(ExportEntryName);
+  // If this is a callback from another file in this compartment, clear the
+  // export symbol so that we don't emit an import.  The defining file emits it.
+  if (CC == CallingConv::CHERIoT_CompartmentCall && Fn->isDeclaration() &&
+      Fn->getParent()->getModuleFlag("cheriot-compartment") ==
+          MDString::get(Fn->getContext(), CompartmentName))
+    ExportSymbol = nullptr;
   return insertLoadOfImportTable(
       MBB, MBBI, ImportSymbol, ExportSymbol, ImportName, DestReg,
       IsLibrary || TreatAsLibrary, Fn->hasExternalLinkage(), CallImportTarget, OriginalCall);
@@ -373,9 +397,21 @@ MachineBasicBlock *RISCVExpandPseudoPreEmitImpl::insertLoadOfImportTable(
   // Make the original basic block fall-through to the new.
   MBB.addSuccessor(NewMBB);
 
+  if (ExportSymbol)
+    addImport(ImportSymbol->getName(), ExportSymbol->getName(), ImportName,
+              IsLibrary, IsPublic);
+
+  LivePhysRegs LiveRegs;
+  computeAndAddLiveIns(LiveRegs, *NewMBB);
+  return NewMBB;
+}
+
+void RISCVExpandPseudoPreEmitImpl::addImport(StringRef ImportName,
+                                             StringRef ExportName,
+                                             StringRef Name, bool IsLibrary,
+                                             bool IsPublic) const {
   ImportedObjects.insert(
-      {ImportSymbol->getName().str(), ExportSymbol->getName().str(),
-       ImportName.str(),
+      {ImportName.str(), ExportName.str(), Name.str(),
        IsLibrary ? CHERIoTImportedObject::LibraryFlagValue::IsLibrary
                  : CHERIoTImportedObject::LibraryFlagValue::IsNotLibrary,
        IsPublic ? CHERIoTImportedObject::PublicFlagValue::IsPublic
@@ -389,10 +425,21 @@ MachineBasicBlock *RISCVExpandPseudoPreEmitImpl::insertLoadOfImportTable(
                 : CHERIoTImportedObject::GroupedFlagValue::IsNotGrouped,
        CHERIoTImportedObject::WritableFlagValue::IsNotWritable,
        CHERIoTImportedObject::SecondWordKind::EmptySecondWord, 0});
+}
 
-  LivePhysRegs LiveRegs;
-  computeAndAddLiveIns(LiveRegs, *NewMBB);
-  return NewMBB;
+void RISCVExpandPseudoPreEmitImpl::addCallbackImports(
+    const Function &Fn) const {
+  StringRef Compartment =
+      Fn.getFnAttribute("cheri-compartment").getValueAsString();
+  std::string ExportName = getImportExportTableName(
+      Compartment, Fn.getName(), Fn.getCallingConv(), /*IsImport*/ false);
+  for (auto CC :
+       {CallingConv::CHERIoT_CompartmentCall, CallingConv::CHERIoT_LibraryCall})
+    addImport(getImportExportTableName(Compartment, Fn.getName(), CC,
+                                       /*IsImport*/ true),
+              ExportName, Fn.getName(),
+              /*IsLibrary*/ CC == CallingConv::CHERIoT_LibraryCall,
+              /*IsPublic*/ true);
 }
 
 bool RISCVExpandPseudoPreEmitImpl::expandCompartmentCall(MachineBasicBlock &MBB,

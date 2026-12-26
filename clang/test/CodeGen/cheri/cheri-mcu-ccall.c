@@ -22,7 +22,16 @@ int testcall6() {
 
 // CHECK: declare cheriot_compartmentcallcc i32 @_Z11test6calleePiS_S_S_S_S_(ptr addrspace(200) noundef, ptr addrspace(200) noundef, ptr addrspace(200) noundef, ptr addrspace(200) noundef, ptr addrspace(200) noundef, ptr addrspace(200) noundef) local_unnamed_addr addrspace(200) #3
 
+// Callback declarations need the compartment name too.
+__attribute__((cheriot_ccallback)) int callback(void);
+
+int testcallback(void) { return callback(); }
+
+// CHECK: declare cheriot_compartmentcallcc i32 @callback() {{.*}} #[[CALLBACK:[0-9]+]]
+
 // CHECK: attributes #0 = {
 // CHECK-SAME: "cheri-compartment"="example"
 // CHECK: attributes #3 = {
 // CHECK-SAME: "cheri-compartment"="other"
+// CHECK: attributes #[[CALLBACK]] = {
+// CHECK-SAME: "cheri-compartment"="example"

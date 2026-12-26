@@ -695,7 +695,9 @@ bool RISCVAsmPrinter::runOnMachineFunction(MachineFunction &MF) {
     return NumArgRegs;
   };
 
-  if (Fn.getCallingConv() == CallingConv::CHERIoT_CompartmentCallee) {
+  bool isCallback = Fn.getCallingConv() == CallingConv::CHERIoT_CompartmentCall;
+  if (Fn.getCallingConv() == CallingConv::CHERIoT_CompartmentCallee ||
+      isCallback) {
     uint32_t stackSize;
     if (Fn.hasFnAttribute("minimum-stack-size")) {
       bool converted =
@@ -709,7 +711,7 @@ bool RISCVAsmPrinter::runOnMachineFunction(MachineFunction &MF) {
     FNCompartmentEntries.push_back(
         {std::string(Fn.getFnAttribute("cheri-compartment").getValueAsString()),
          Fn, OutStreamer->getContext().getOrCreateSymbol(MF.getName()),
-         countUsedArgRegisters(MF) + interruptFlag, false, stackSize});
+         countUsedArgRegisters(MF) + interruptFlag, isCallback, stackSize});
   } else if (Fn.getCallingConv() == CallingConv::CHERIoT_LibraryCall)
     FNCompartmentEntries.push_back(
         {"libcalls", Fn,

@@ -1489,6 +1489,37 @@ static void checkCheriotImports(Ctx &ctx, const InputSection &sec,
   }
 }
 
+// Diagnose CHERIoT initialisers that would trap in the loader.
+static void checkCheriotInitialisers(Ctx &ctx, const InputSection &sec,
+                                     const uint8_t *buf) {
+  if (!ctx.arg.isCheriot || ctx.arg.relocatable ||
+      !sec.name.starts_with(".cheriot_initialiser."))
+    return;
+
+  if (sec.getSize() % 8) {
+    Err(ctx) << &sec << ": initialiser section size (" << sec.getSize()
+             << ") must be a multiple of the record size (8)";
+    return;
+  }
+
+  for (uint64_t off = 0; off < sec.getSize(); off += 8) {
+    // The flags are the last byte of the export table entry.
+    uint64_t flagsVA = read32(ctx, buf + off) + 3;
+    if (none_of(ctx.inputSections, [&](InputSectionBase *exports) {
+          if (exports->name != ".compartment_export_table" ||
+              !exports->isLive())
+            return false;
+          uint64_t flagsOff = flagsVA - exports->getVA();
+          // No arguments, interrupts disabled.
+          return flagsOff < exports->getSize() &&
+                 (exports->content()[flagsOff] & 0x1f) == 0x10;
+        }))
+      Err(ctx) << &sec
+               << ": initialiser must be a compartment export that takes no "
+                  "arguments and disables interrupts";
+  }
+}
+
 template <class ELFT> void InputSection::writeTo(Ctx &ctx, uint8_t *buf) {
   if (LLVM_UNLIKELY(type == SHT_NOBITS))
     return;
@@ -1515,6 +1546,7 @@ template <class ELFT> void InputSection::writeTo(Ctx &ctx, uint8_t *buf) {
     decompressAux(ctx, *this, compressedContent(*this), buf, size);
     relocate<ELFT>(ctx, buf, buf + size);
     checkCheriotImports(ctx, *this, buf);
+    checkCheriotInitialisers(ctx, *this, buf);
     return;
   }
 
@@ -1523,6 +1555,7 @@ template <class ELFT> void InputSection::writeTo(Ctx &ctx, uint8_t *buf) {
   memcpy(buf, content().data(), content().size());
   relocate<ELFT>(ctx, buf, buf + content().size());
   checkCheriotImports(ctx, *this, buf);
+  checkCheriotInitialisers(ctx, *this, buf);
 }
 
 void InputSection::replace(InputSection *other) {

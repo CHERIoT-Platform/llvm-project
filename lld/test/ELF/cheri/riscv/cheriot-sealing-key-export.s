@@ -2,7 +2,7 @@
 # RUN: llvm-mc -triple=riscv32-unknown-cheriotrtos -mcpu=cheriot -filetype=obj %s -o %t.o
 # RUN: not ld.lld %t.o -o /dev/null 2>&1 | FileCheck %s --implicit-check-not=error:
 
-# CHECK: error: {{.*}}:(.compartment_export_table): sealing key export 'marked_function' has non-zero function fields
+# CHECK: error: {{.*}}:(marked_function): sealing key export has non-zero function fields
 
 .section .compartment_export_table,"a"
 .zero 20

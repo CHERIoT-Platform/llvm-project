@@ -1504,9 +1504,8 @@ static void checkCheriotExportSize(Ctx &ctx, const InputSection &sec) {
              << sizeof(ExportTableEntry) << ")";
 }
 
-// Sealing key exports must be zero apart from the flag that identifies them.
-static void checkCheriotSealingKeys(Ctx &ctx, const InputSection &sec,
-                                    const uint8_t *buf) {
+static void checkCheriotExports(Ctx &ctx, const InputSection &sec,
+                                const uint8_t *buf) {
   constexpr uint64_t start = sizeof(ExportTable);
   if (sec.getSize() <= start)
     return;
@@ -1514,14 +1513,16 @@ static void checkCheriotSealingKeys(Ctx &ctx, const InputSection &sec,
       reinterpret_cast<const ExportTableEntry *>(buf + start),
       (sec.getSize() - start) / sizeof(ExportTableEntry));
   for (auto [i, e] : enumerate(exports)) {
+    uint64_t off = start + i * sizeof(ExportTableEntry);
+    // Sealing keys have no fields other than the flag.
     if (e.is_sealing_type() && (e.functionStart || e.minimumStackSize ||
-                                e.flags != ExportTableEntry::sealingKey)) {
-      Defined *sym =
-          sec.getEnclosingObject(start + i * sizeof(ExportTableEntry));
-      Err(ctx) << &sec << ": sealing key export '"
-               << (sym ? sym->getName() : "<unnamed>")
-               << "' has non-zero function fields";
-    }
+                                e.flags != ExportTableEntry::sealingKey))
+      Err(ctx) << sec.getObjMsg(off)
+               << ": sealing key export has non-zero function fields";
+    else if ((e.flags & ExportTableEntry::interruptStatusMask) ==
+             ExportTableEntry::interruptStatusMask)
+      Err(ctx) << sec.getObjMsg(off)
+               << ": export has an invalid interrupt status";
   }
 }
 
@@ -1554,7 +1555,7 @@ static void checkCheriotSection(Ctx &ctx, const InputSection &sec,
   if (sec.name == ".compartment_import_table")
     checkCheriotImports(ctx, sec, buf);
   else if (sec.name == ".compartment_export_table") {
-    checkCheriotSealingKeys(ctx, sec, buf);
+    checkCheriotExports(ctx, sec, buf);
     checkCheriotExportOffsets(ctx, sec);
   } else if (sec.name.starts_with(".cheriot_initialiser."))
     checkCheriotInitialisers(ctx, sec, buf);

@@ -40,6 +40,13 @@ entry:
   ret i32 %add1
 }
 
+; Explicit 256-byte stack requirement on a callback
+define dso_local cheriot_compartmentcallcc i32 @callback256() local_unnamed_addr addrspace(200) #0 {
+entry:
+  %call = tail call i32 @foo() #2
+  ret i32 %call
+}
+
 
 
 attributes #0 = { minsize nounwind optsize "cheri-compartment"="example" "frame-pointer"="none" "interrupt-state"="enabled" "min-legal-vector-width"="0" "minimum-stack-size"="256" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="cheriot" "target-features"="+xcheri,+no-rvc-hints,-64bit,-relax,-save-restore" }
@@ -70,3 +77,6 @@ attributes #4 = { minsize nounwind optsize "cheri-compartment"="example" "frame-
 ; CHECK: __export_example_tinyStack:
 ; CHECK-NEXT: .half	tinyStack-__compartment_pcc_start
 ; CHECK-NEXT: .byte	2
+; CHECK: __export_example_callback256:
+; CHECK-NEXT: .half	callback256-__compartment_pcc_start
+; CHECK-NEXT: .byte	32

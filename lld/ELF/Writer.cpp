@@ -10,6 +10,7 @@
 #include "AArch64ErrataFix.h"
 #include "ARMErrataFix.h"
 #include "Arch/Cheri.h"
+#include "Arch/Cheriot.h"
 #include "BPSectionOrderer.h"
 #include "CallGraphSort.h"
 #include "Config.h"
@@ -3293,57 +3294,6 @@ void Writer::openFile() {
  * big-endian platforms still exist, so we should fix this before upstreaming.
  */
 class CompartmentReportWriter {
-  /// CHERIoT import table entry.
-  struct ImportTableEntry {
-    /// Start address (target endian)
-    uint32_t start;
-    /// Length and permissions (target endian)
-    uint32_t length;
-  };
-  /**
-   * Export table entry.  Metadata associated with a function that is exported
-   * from a compartment.
-   */
-  struct ExportTableEntry {
-    /// The offset of the start of the function in PCC.
-    uint16_t functionStart;
-    /// The minimum stack space that the entry point requires (in units of 8
-    /// bytes).
-    uint8_t minimumStackSize;
-    /**
-     * Flags.  See the accessors for how these are used.
-     */
-    uint8_t flags;
-
-    /// Return the number of argument registers used for the call
-    uint8_t argument_registers() const { return flags & 0b111; }
-
-    /// Return a string indicating the interrupt status for this function.
-    const char *interrupt_status() const {
-      const char *interrupt_status[] = {"inherit", "enabled", "disabled",
-                                        "invalid"};
-      int field = (flags >> 3) & 0b11;
-      assert(field < 3);
-      return interrupt_status[field];
-    }
-
-    /// Returns true if this is an exported sealing type, false otherwise.
-    bool is_sealing_type() const { return flags & 0b100000; }
-  };
-
-  /// Export table header layout, see export-table-assembly.h (cheriot-rtos)
-  struct ExportTable {
-    static constexpr uint64_t pccOffset = 0;
-    static constexpr uint64_t cgpOffset = 8;
-    static constexpr uint64_t errorHandlerOffset = 16;
-    static constexpr uint64_t errorHandlerStacklessOffset = 18;
-    static constexpr uint64_t firstEntryOffset = 20;
-    /// 0xffff in both error-handler slots means no handler (switcher/entry.S)
-    static constexpr uint16_t noErrorHandler = 0xffff;
-    /// minimumStackSize is stored in units of 8 bytes (switcher/entry.S)
-    static constexpr unsigned stackSizeGranule = 8;
-  };
-
   /// The root of the report
   json::Object Json;
   /// The buffer holding the output
@@ -3506,7 +3456,7 @@ class CompartmentReportWriter {
 
           imports.push_back(json::Object{
               {"kind", "MMIO"},
-              {"start", entry.start},
+              {"start", uint32_t(entry.start)},
               /*
                * Length and permissions are bit-stuffed into the same 32-bit
                * word, with the top 8 bits reserved for permission flags and
@@ -3626,18 +3576,15 @@ class CompartmentReportWriter {
     SmallVector<InputSection *, 0> storage;
     for (auto *inSec : getInputSections(*sec, storage)) {
       // Skip pcc, ddc, and the error handler.
-      uint64_t offset = ExportTable::firstEntryOffset;
+      uint64_t offset = sizeof(ExportTable);
       // Skip ones that don't actually export anything.
       if (inSec->getSize() <= offset)
         continue;
       uint8_t *sectionStartInOutput = buffer + sec->offset + inSec->outSecOff;
-      uint64_t tableOffset = sec->offset + inSec->outSecOff;
+      auto *header = reinterpret_cast<ExportTable *>(sectionStartInOutput);
       bool hasErrorHandler =
-          read<uint16_t>(tableOffset + ExportTable::errorHandlerOffset) !=
-              ExportTable::noErrorHandler ||
-          read<uint16_t>(tableOffset +
-                         ExportTable::errorHandlerStacklessOffset) !=
-              ExportTable::noErrorHandler;
+          header->errorHandler != ExportTable::noErrorHandler ||
+          header->errorHandlerStackless != ExportTable::noErrorHandler;
       ArrayRef<ExportTableEntry> table{
           reinterpret_cast<ExportTableEntry *>(sectionStartInOutput + offset),
           (inSec->getSize() - offset) / sizeof(ExportTableEntry)};
@@ -3646,12 +3593,12 @@ class CompartmentReportWriter {
         auto *sym = inSec->getEnclosingObject(offset);
         offset += sizeof(ExportTableEntry);
         if (!sym) {
-          error("Export table entry " +
-                utostr((offset - ExportTable::firstEntryOffset -
-                        sizeof(ExportTableEntry)) /
-                       sizeof(ExportTableEntry)) +
-                " from " + toStr(ctx, inSec->file) +
-                " has no symbol associated with it");
+          error(
+              "Export table entry " +
+              utostr((offset - sizeof(ExportTable) - sizeof(ExportTableEntry)) /
+                     sizeof(ExportTableEntry)) +
+              " from " + toStr(ctx, inSec->file) +
+              " has no symbol associated with it");
           continue;
         }
 
@@ -3661,11 +3608,12 @@ class CompartmentReportWriter {
             {"export_symbol", sym->getName()}};
 
         if (!e.is_sealing_type()) {
-          entry.insert({"start_offset", e.functionStart});
+          entry.insert({"start_offset", uint16_t(e.functionStart)});
           entry.insert({"register_arguments", e.argument_registers()});
           entry.insert({"interrupt_status", e.interrupt_status()});
-          entry.insert({"minimum_stack_size",
-                        e.minimumStackSize * ExportTable::stackSizeGranule});
+          entry.insert(
+              {"minimum_stack_size",
+               e.minimumStackSize * ExportTableEntry::stackSizeGranule});
         }
         exports.push_back(std::move(entry));
       }

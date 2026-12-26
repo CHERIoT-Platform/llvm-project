@@ -22,6 +22,23 @@ entry:
   ret void
 }
 
+define void @test_external() addrspace(200) #1 {
+  ; CHECK: cheriot_compartment_code_hi(__import_me_external)
+  call cheriot_compartmentcallcc void @_Z22cross_compartment_callPU10chericcallFvvE(ptr addrspace(200) @external)
+  ret void
+}
+
+declare cheriot_compartmentcallcc void @external() addrspace(200) #0
+
+; Callback imports are emitted with the definition, not the use.
+; CHECK-NOT: .globl __export_me__Z8callbackv
+; CHECK: .weak __import_me__Z8callbackv
+; CHECK: .word __export_me__Z8callbackv{{$}}
+; CHECK: .weak __library_import_me__Z8callbackv
+; CHECK: .word __export_me__Z8callbackv+1
+; CHECK: __import_other__Z22cross_compartment_callPU10chericcallFvvE:
+; CHECK-NOT: __import_me_external:
+
 ; Function Attrs: minsize optsize
 declare dso_local cheriot_compartmentcallcc void @_Z22cross_compartment_callPU10chericcallFvvE(void () addrspace(200)*) local_unnamed_addr addrspace(200) #2
 
@@ -31,10 +48,11 @@ attributes #2 = { minsize optsize "cheri-compartment"="other" "frame-pointer"="n
 attributes #3 = { minsize nobuiltin nounwind optsize "no-builtins" }
 
 !llvm.linker.options = !{}
-!llvm.module.flags = !{!0, !1, !2}
+!llvm.module.flags = !{!0, !1, !2, !4}
 !llvm.ident = !{!3}
 
 !0 = !{i32 1, !"wchar_size", i32 2}
 !1 = !{i32 1, !"target-abi", !"cheriot"}
 !2 = !{i32 1, !"SmallDataLimit", i32 8}
 !3 = !{!"clang version 13.0.0 (git@ssh.dev.azure.com:v3/Portmeirion/CHERI-MCU/LLVM 2329a3e445ef8deb947cbacde0b9bec36e7fbec3)"}
+!4 = !{i32 1, !"cheriot-compartment", !"me"}

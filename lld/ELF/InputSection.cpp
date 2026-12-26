@@ -1432,10 +1432,6 @@ void InputSectionBase::adjustSplitStackFunctionPrologues(Ctx &ctx, uint8_t *buf,
 // imports by address, so it would accept these.
 static void checkCheriotImports(Ctx &ctx, const InputSection &sec,
                                 const uint8_t *buf) {
-  if (!ctx.arg.isCheriot || ctx.arg.relocatable ||
-      sec.name != ".compartment_import_table")
-    return;
-
   for (InputSectionBase *exports : ctx.inputSections) {
     // The switcher's export table has its own name.
     if ((exports->name != ".compartment_export_table" &&
@@ -1463,10 +1459,6 @@ static void checkCheriotImports(Ctx &ctx, const InputSection &sec,
 // Diagnose CHERIoT initialisers that would trap in the loader.
 static void checkCheriotInitialisers(Ctx &ctx, const InputSection &sec,
                                      const uint8_t *buf) {
-  if (!ctx.arg.isCheriot || ctx.arg.relocatable ||
-      !sec.name.starts_with(".cheriot_initialiser."))
-    return;
-
   if (sec.getSize() % 8) {
     Err(ctx) << &sec << ": initialiser section size (" << sec.getSize()
              << ") must be a multiple of the record size (8)";
@@ -1489,6 +1481,33 @@ static void checkCheriotInitialisers(Ctx &ctx, const InputSection &sec,
                << ": initialiser must be a compartment export that takes no "
                   "arguments and disables interrupts";
   }
+}
+
+// Sealing key exports must be zero apart from the flag that identifies them.
+static void checkCheriotSealingKeys(Ctx &ctx, const InputSection &sec,
+                                    const uint8_t *buf) {
+  // Skip the header.
+  for (uint64_t off = 20; off + 4 <= sec.getSize(); off += 4) {
+    uint32_t entry = read32(ctx, buf + off);
+    if ((entry & 0x20000000) && entry != 0x20000000) {
+      Defined *sym = sec.getEnclosingObject(off);
+      Err(ctx) << &sec << ": sealing key export '"
+               << (sym ? sym->getName() : "<unnamed>")
+               << "' has non-zero function fields";
+    }
+  }
+}
+
+static void checkCheriotSection(Ctx &ctx, const InputSection &sec,
+                                const uint8_t *buf) {
+  if (!ctx.arg.isCheriot || ctx.arg.relocatable)
+    return;
+  if (sec.name == ".compartment_import_table")
+    checkCheriotImports(ctx, sec, buf);
+  else if (sec.name == ".compartment_export_table")
+    checkCheriotSealingKeys(ctx, sec, buf);
+  else if (sec.name.starts_with(".cheriot_initialiser."))
+    checkCheriotInitialisers(ctx, sec, buf);
 }
 
 template <class ELFT> void InputSection::writeTo(Ctx &ctx, uint8_t *buf) {
@@ -1524,8 +1543,7 @@ template <class ELFT> void InputSection::writeTo(Ctx &ctx, uint8_t *buf) {
       Err(ctx) << this << ": decompress failed: " << std::move(e);
     uint8_t *bufEnd = buf + size;
     relocate<ELFT>(ctx, buf, bufEnd);
-    checkCheriotImports(ctx, *this, buf);
-    checkCheriotInitialisers(ctx, *this, buf);
+    checkCheriotSection(ctx, *this, buf);
     return;
   }
 
@@ -1533,8 +1551,7 @@ template <class ELFT> void InputSection::writeTo(Ctx &ctx, uint8_t *buf) {
   // and then apply relocations.
   memcpy(buf, content().data(), content().size());
   relocate<ELFT>(ctx, buf, buf + content().size());
-  checkCheriotImports(ctx, *this, buf);
-  checkCheriotInitialisers(ctx, *this, buf);
+  checkCheriotSection(ctx, *this, buf);
 }
 
 void InputSection::replace(InputSection *other) {

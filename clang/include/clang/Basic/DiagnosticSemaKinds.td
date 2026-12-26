@@ -210,6 +210,10 @@ def warn_double_const_requires_fp64 : Warning<
   "casting to single precision">;
 def err_half_const_requires_fp16 : Error<
   "half precision constant requires cl_khr_fp16">;
+def err_cheriot_invalid_interrupt_state : Error<
+  "invalid interrupt state %0; expected 'enabled', 'disabled' or 'inherit'">;
+def err_cheriot_export_inherits_interrupt_state : Error<
+  "function exported from a compartment cannot inherit its interrupt state">;
 def err_cheriot_minstack_without_annotation : Error<
   "__cheriot_minimum_stack__ can only be used in a function with a minimum stack annotation">;
 def err_cheriot_malformed_cap_permissions_unknown_sym : Error<

@@ -1074,8 +1074,7 @@ def InterruptState : InheritableAttr, TargetSpecificAttr<TargetRISCV> {
                    GNU<"cheri_interrupt_state">];
   let Args = [EnumArgument<"State", "InterruptState", /*is_string=*/false,
                            ["enabled", "disabled", "inherit"],
-                           ["Enabled", "Disabled", "Inherit"],
-                           1>];
+                           ["Enabled", "Disabled", "Inherit"]>];
   let Subjects = SubjectList<[Function,CXXMethod]>;
   let Documentation = [Undocumented];
 }

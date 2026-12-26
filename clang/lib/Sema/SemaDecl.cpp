@@ -16659,7 +16659,14 @@ Decl *Sema::ActOnStartOfFunctionDef(Scope *FnBodyScope, Decl *D,
       getCurLexicalContext()->getDeclKind() != Decl::ObjCImplementation)
     Diag(FD->getLocation(), diag::warn_function_def_in_objc_container);
 
-  if (FD->getType()->getAs<FunctionType>()->getCallConv() == CC_CHERILibCall) {
+  CallingConv CC = FD->getType()->getAs<FunctionType>()->getCallConv();
+  // The loader won't import a function that inherits its interrupt state.
+  if (const auto *ISA = FD->getAttr<InterruptStateAttr>();
+      ISA && ISA->getState() == InterruptStateAttr::Inherit &&
+      (FD->hasAttr<CHERICompartmentNameAttr>() || CC == CC_CHERICCallback))
+    Diag(ISA->getLocation(), diag::err_cheriot_export_inherits_interrupt_state);
+
+  if (CC == CC_CHERILibCall) {
     if (FD->isFirstDecl() && FD->isThisDeclarationADefinition())
       Diag(FD->getLocation(), diag::warn_cheri_libcall_no_prototype);
     else if (getSourceManager().isInMainFile(FD->getFirstDecl()->getLocation()))

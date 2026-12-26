@@ -15,6 +15,7 @@
 
 #include "RISCVSubtarget.h"
 #include "llvm/ADT/DenseMap.h"
+#include "llvm/ADT/STLExtras.h"
 #include "llvm/CodeGen/MIRYamlMapping.h"
 #include "llvm/CodeGen/MachineFrameInfo.h"
 #include "llvm/CodeGen/MachineFunction.h"
@@ -56,6 +57,8 @@ private:
   int MoveF64FrameIndex = -1;
   /// FrameIndex of the spill slot for the scratch register in BranchRelaxation.
   int BranchRelaxationScratchFrameIndex = -1;
+  /// Emergency register-scavenging spill slots allocated in PEI.
+  SmallVector<int, 2> ScavengingFIs;
   /// Size of any opaque stack adjustment due to save/restore libcalls.
   unsigned LibCallStackSize = 0;
   /// Size of RVV stack.
@@ -131,6 +134,14 @@ public:
   }
   void setBranchRelaxationScratchFrameIndex(int Index) {
     BranchRelaxationScratchFrameIndex = Index;
+  }
+
+  /// Record an emergency register-scavenging frame index allocated in PEI.
+  void addScavengingFrameIndex(int Index) { ScavengingFIs.push_back(Index); }
+
+  /// Return true if \p Index is a recorded emergency scavenging spill slot.
+  bool isScavengingFrameIndex(int Index) const {
+    return llvm::is_contained(ScavengingFIs, Index);
   }
 
   unsigned getReservedSpillsSize() const {

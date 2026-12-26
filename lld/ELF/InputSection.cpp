@@ -8,6 +8,7 @@
 
 #include "InputSection.h"
 #include "Arch/Cheri.h"
+#include "Arch/Cheriot.h"
 #include "Arch/RISCVInternalRelocations.h"
 #include "Config.h"
 #include "InputFiles.h"
@@ -1432,15 +1433,18 @@ void InputSectionBase::adjustSplitStackFunctionPrologues(Ctx &ctx, uint8_t *buf,
 // imports by address, so it would accept these.
 static void checkCheriotImports(Ctx &ctx, const InputSection &sec,
                                 const uint8_t *buf) {
+  ArrayRef<ImportTableEntry> imports(
+      reinterpret_cast<const ImportTableEntry *>(buf),
+      sec.getSize() / sizeof(ImportTableEntry));
   for (InputSectionBase *exports : ctx.inputSections) {
     // The switcher's export table has its own name.
     if ((exports->name != ".compartment_export_table" &&
          exports->name != ".cheriot_export_table") ||
         !exports->isLive() || exports->file == sec.file)
       continue;
-    for (uint64_t off = 0; off + 8 <= sec.getSize(); off += 8) {
+    for (auto [i, import] : enumerate(imports)) {
       // The low bit of the address marks library calls.
-      uint64_t value = (read32(ctx, buf + off) & ~1) - exports->getVA();
+      uint64_t value = (import.start & ~1) - exports->getVA();
       if (value >= exports->getSize())
         continue;
       // An entry can also have local symbols if it has aliases.
@@ -1449,8 +1453,8 @@ static void checkCheriotImports(Ctx &ctx, const InputSection &sec,
             return d && d->section == exports && d->value == value &&
                    !d->isLocal();
           }))
-        Err(ctx) << sec.getObjMsg(off) << ": import refers to "
-                 << exports->getObjMsg(value)
+        Err(ctx) << sec.getObjMsg(i * sizeof(ImportTableEntry))
+                 << ": import refers to " << exports->getObjMsg(value)
                  << ", which is not an exported entry";
     }
   }
@@ -1459,23 +1463,31 @@ static void checkCheriotImports(Ctx &ctx, const InputSection &sec,
 // Diagnose CHERIoT initialisers that would trap in the loader.
 static void checkCheriotInitialisers(Ctx &ctx, const InputSection &sec,
                                      const uint8_t *buf) {
-  if (sec.getSize() % 8) {
+  // Initialisers have the same layout as imports.
+  if (sec.getSize() % sizeof(ImportTableEntry)) {
     Err(ctx) << &sec << ": initialiser section size (" << sec.getSize()
-             << ") must be a multiple of the record size (8)";
+             << ") must be a multiple of the record size ("
+             << sizeof(ImportTableEntry) << ")";
     return;
   }
 
-  for (uint64_t off = 0; off < sec.getSize(); off += 8) {
-    // The flags are the last byte of the export table entry.
-    uint64_t flagsVA = read32(ctx, buf + off) + 3;
+  ArrayRef<ImportTableEntry> initialisers(
+      reinterpret_cast<const ImportTableEntry *>(buf),
+      sec.getSize() / sizeof(ImportTableEntry));
+  for (const ImportTableEntry &initialiser : initialisers) {
     if (none_of(ctx.inputSections, [&](InputSectionBase *exports) {
           if (exports->name != ".compartment_export_table" ||
               !exports->isLive())
             return false;
-          uint64_t flagsOff = flagsVA - exports->getVA();
-          // No arguments, interrupts disabled.
-          return flagsOff < exports->getSize() &&
-                 (exports->content()[flagsOff] & 0x1f) == 0x10;
+          uint64_t off = initialiser.start - exports->getVA();
+          if (off >= exports->getSize() ||
+              exports->getSize() - off < sizeof(ExportTableEntry))
+            return false;
+          auto *e = reinterpret_cast<const ExportTableEntry *>(
+              exports->content().data() + off);
+          return e->argument_registers() == 0 &&
+                 (e->flags & ExportTableEntry::interruptStatusMask) ==
+                     ExportTableEntry::interruptsDisabled;
         }))
       Err(ctx) << &sec
                << ": initialiser must be a compartment export that takes no "
@@ -1486,11 +1498,17 @@ static void checkCheriotInitialisers(Ctx &ctx, const InputSection &sec,
 // Sealing key exports must be zero apart from the flag that identifies them.
 static void checkCheriotSealingKeys(Ctx &ctx, const InputSection &sec,
                                     const uint8_t *buf) {
-  // Skip the header.
-  for (uint64_t off = 20; off + 4 <= sec.getSize(); off += 4) {
-    uint32_t entry = read32(ctx, buf + off);
-    if ((entry & 0x20000000) && entry != 0x20000000) {
-      Defined *sym = sec.getEnclosingObject(off);
+  constexpr uint64_t start = sizeof(ExportTable);
+  if (sec.getSize() <= start)
+    return;
+  ArrayRef<ExportTableEntry> exports(
+      reinterpret_cast<const ExportTableEntry *>(buf + start),
+      (sec.getSize() - start) / sizeof(ExportTableEntry));
+  for (auto [i, e] : enumerate(exports)) {
+    if (e.is_sealing_type() && (e.functionStart || e.minimumStackSize ||
+                                e.flags != ExportTableEntry::sealingKey)) {
+      Defined *sym =
+          sec.getEnclosingObject(start + i * sizeof(ExportTableEntry));
       Err(ctx) << &sec << ": sealing key export '"
                << (sym ? sym->getName() : "<unnamed>")
                << "' has non-zero function fields";

@@ -6,6 +6,10 @@
 # RUN: llvm-mc -triple=riscv32-unknown-cheriotrtos -mcpu=cheriot -filetype=obj importer.s -o importer.o
 # RUN: not ld.lld -T lds importer.o provider.o -o /dev/null 2>&1 | FileCheck %s --implicit-check-not=error:
 
+## The errors are the same after a relocatable link.
+# RUN: mkdir r && ld.lld -r importer.o -o r/importer.o && ld.lld -r provider.o -o r/provider.o && cd r
+# RUN: not ld.lld -T ../lds importer.o provider.o -o /dev/null 2>&1 | FileCheck %s --implicit-check-not=error:
+
 # CHECK: error: importer.o:(.compartment_import_table+0x8): import refers to provider.o:(local), which is not an exported entry
 # CHECK: error: importer.o:(.compartment_import_table+0x10): import refers to provider.o:(local), which is not an exported entry
 # CHECK: error: importer.o:(.compartment_import_table+0x18): import refers to provider.o:(local_alias), which is not an exported entry

@@ -368,8 +368,10 @@ Defined *InputSection::getEnclosingSymbol(uint64_t offset, uint8_t type) const {
     return nullptr;
   for (Symbol *b : file->getSymbols())
     if (Defined *d = dyn_cast<Defined>(b))
-      if (d->section == this && d->value <= offset &&
-          offset < d->value + d->getSize(getCtx()) && (type == 0 || type == d->type))
+      // CHERI gives section symbols a size, so they would hide named symbols.
+      if (!d->isSection() && d->section == this && d->value <= offset &&
+          offset < d->value + d->getSize(getCtx()) &&
+          (type == 0 || type == d->type))
         return d;
   return nullptr;
 }
@@ -1524,6 +1526,13 @@ static void checkCheriotInitialisers(Ctx &ctx, const InputSection &sec,
   }
 }
 
+static void checkCheriotExportSize(Ctx &ctx, const InputSection &sec) {
+  if (sec.getSize() % sizeof(ExportTableEntry))
+    Err(ctx) << &sec << ": export table size (" << sec.getSize()
+             << ") must be a multiple of the entry size ("
+             << sizeof(ExportTableEntry) << ")";
+}
+
 // Sealing key exports must be zero apart from the flag that identifies them.
 static void checkCheriotSealingKeys(Ctx &ctx, const InputSection &sec,
                                     const uint8_t *buf) {
@@ -1562,7 +1571,14 @@ static void checkCheriotExportOffsets(Ctx &ctx, const InputSection &sec) {
 
 static void checkCheriotSection(Ctx &ctx, const InputSection &sec,
                                 const uint8_t *buf) {
-  if (!ctx.arg.isCheriot || ctx.arg.relocatable)
+  if (!ctx.arg.isCheriot)
+    return;
+  // Check before a compartment link can pad a partial entry.
+  if (sec.name() == ".compartment_export_table" ||
+      sec.name() == ".compartment_exports" ||
+      sec.name().starts_with(".compartment_exports."))
+    checkCheriotExportSize(ctx, sec);
+  if (ctx.arg.relocatable)
     return;
   if (sec.name() == ".compartment_import_table")
     checkCheriotImports(ctx, sec, buf);

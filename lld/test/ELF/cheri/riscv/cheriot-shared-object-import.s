@@ -7,7 +7,7 @@
 # RUN:   --section-start=__cheriot_shared_object_section_foo=0xfffffff0 2>&1 | \
 # RUN:   FileCheck %s --implicit-check-not=error:
 
-# CHECK: error: {{.*}}: import extends past the end of shared object 'foo'
+# CHECK: error: {{.*}}: import refers to address range 0xfffffff0 to 0x100000000, which extends past the end of shared object 'foo'
 
 .section .compartment_import_table,"a"
 .word foo, 8

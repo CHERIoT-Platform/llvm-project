@@ -3494,10 +3494,6 @@ class CompartmentReportWriter {
                   "' imports '" + name +
                   "', as a compartment call but it is exported from a library");
             if (name.consume_front("__library_export_")) {
-              if (!isLibcall)
-                error("Compartment '" + compartmentName +
-                      "' imports library function '" + sym->getName() +
-                      "' as cross-compartment call");
               size_t functionNameStart = name.find("__Z");
               if (functionNameStart != StringRef::npos)
                 importEntry.insert({"function", demangle(name.substr(

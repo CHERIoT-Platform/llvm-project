@@ -2,7 +2,7 @@
 # RUN: llvm-mc -triple=riscv32-unknown-cheriotrtos -mcpu=cheriot -filetype=obj %s -o %t.o
 # RUN: not ld.lld %t.o -o /dev/null 2>&1 | FileCheck %s --implicit-check-not=error:
 
-# CHECK: error: {{.*}}: import refers to {{.*}}:(object), which is not a sealed object
+# CHECK: error: {{.*}}: imports non-existent sealed object at {{.*}}:(.sealed_objects)+0x8
 # CHECK: error: {{.*}}: import of sealed object 'object' has length 24, but the object has length 16
 # CHECK: error: {{.*}}: sealed object 'small' is smaller than its header
 

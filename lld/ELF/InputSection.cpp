@@ -1439,40 +1439,50 @@ static void checkCheriotImports(Ctx &ctx, const InputSection &sec,
   for (InputSectionBase *target : ctx.inputSections) {
     bool isSealedObjects = target->name == ".sealed_objects";
     // The switcher's export table has its own name.
-    bool isOtherExportTable = (target->name == ".compartment_export_table" ||
-                               target->name == ".cheriot_export_table") &&
-                              target->file != sec.file;
-    if (!target->isLive() || (!isSealedObjects && !isOtherExportTable))
+    bool isExportTable = target->name == ".compartment_export_table" ||
+                         target->name == ".cheriot_export_table";
+    if (!target->isLive() || (!isSealedObjects && !isExportTable))
       continue;
+    bool isSameFile = target->file == sec.file;
     for (auto [i, import] : enumerate(imports)) {
-      uint32_t start = import.start;
       // The low bit of an export's address marks library calls.
-      if (isOtherExportTable)
-        start &= ~1;
-      uint64_t value = start - target->getVA();
+      bool isLibcall = isExportTable && (import.start & 1);
+      uint64_t value = import.start - isLibcall - target->getVA();
       // Skip imports that don't point into the target section.
       if (value >= target->getSize())
         continue;
       uint64_t off = i * sizeof(ImportTableEntry);
-      if (isOtherExportTable) {
-        // The import must point to an entry with a global symbol. The entry can
-        // also have local symbols if it has aliases.
-        if (none_of(target->file->getSymbols(), [&](Symbol *sym) {
-              auto *d = dyn_cast<Defined>(sym);
-              return d && d->section == target && d->value == value &&
-                     !d->isLocal();
-            }))
+      if (isExportTable) {
+        // An entry can also have local symbols if it has aliases.
+        Defined *global = nullptr, *library = nullptr;
+        for (Symbol *sym : target->file->getSymbols()) {
+          auto *d = dyn_cast<Defined>(sym);
+          if (!d || d->section != target || d->value != value)
+            continue;
+          if (!d->isLocal())
+            global = d;
+          if (d->getName().starts_with("__library_export_"))
+            library = d;
+        }
+        // A file's own exports can be local, and imported as library calls.
+        if (!global && !isSameFile)
           Err(ctx) << sec.getObjMsg(off) << ": import refers to "
                    << target->getObjMsg(value)
                    << ", which is not an exported entry";
+        else if (library && !isLibcall)
+          Err(ctx) << sec.getObjMsg(off) << ": imports library function '"
+                   << library->getName() << "' as cross-compartment call";
+        else if (!library && isLibcall && !isSameFile)
+          Err(ctx) << sec.getObjMsg(off) << ": imports compartment function '"
+                   << global->getName() << "' as library call";
       } else if (isSealedObjects) {
         // The import must cover exactly one sealed object, including its
         // header.
         Defined *d = target->getEnclosingObject(value);
         if (!d || d->value != value)
-          Err(ctx) << sec.getObjMsg(off) << ": import refers to "
-                   << target->getObjMsg(value)
-                   << ", which is not a sealed object";
+          Err(ctx) << sec.getObjMsg(off)
+                   << ": imports non-existent sealed object at " << target
+                   << "+0x" << Twine::utohexstr(value);
         else if (d->getSize(ctx) != import.length)
           Err(ctx) << sec.getObjMsg(off) << ": import of sealed object '"
                    << d->getName() << "' has length " << import.length
@@ -1497,10 +1507,14 @@ static void checkCheriotSharedObjectImports(Ctx &ctx, const InputSection &sec,
     if (!name.consume_front("__cheriot_shared_object_section_"))
       continue;
     for (auto [i, import] : enumerate(imports)) {
-      uint64_t off = import.start - object->addr;
-      if (off < object->size && import.size() > object->size - off)
+      uint64_t start = import.start;
+      uint64_t end = start + import.size();
+      uint64_t objectEnd = object->addr + object->size;
+      if (start >= object->addr && start < objectEnd && end > objectEnd)
         Err(ctx) << sec.getObjMsg(i * sizeof(ImportTableEntry))
-                 << ": import extends past the end of shared object '" << name
+                 << ": import refers to address range 0x"
+                 << Twine::utohexstr(start) << " to 0x" << Twine::utohexstr(end)
+                 << ", which extends past the end of shared object '" << name
                  << "'";
     }
   }

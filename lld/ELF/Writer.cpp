@@ -3395,24 +3395,10 @@ class CompartmentReportWriter {
           uint32_t start = entry.start - sealedRangeStart;
           auto *sym =
               inSec->getEnclosingObject(start - inSec->outSecOff);
-          if (!sym) {
-            error("Compartment '" + compartmentName +
-                  "' imports non-existent sealed object");
+          // checkCheriotImports reports these.
+          if (!sym || sym->getSize(ctx) != entry.length ||
+              entry.length < sealedObjectHeaderSize)
             continue;
-          }
-          if (sym->getSize(ctx) != entry.length) {
-            error("Import from compartment '" + compartmentName +
-                  "' refers to sealed object '" + sym->getName() +
-                  "' with length " + utostr(sym->getSize(ctx)) +
-                  " but requests an import of length " + utostr(entry.length) +
-                  ".");
-            continue;
-          }
-          if (entry.length < sizeof(uint64_t)) {
-            error("Sealed object '" + sym->getName() + "' for compartment '" +
-                  compartmentName + "' is smaller than its header");
-            continue;
-          }
           uint32_t sealingType = read<uint32_t>(sealedObjects->offset + start);
           auto *sealingSec =
               findInputSection(compartmentExportTables, sealingType);
@@ -3451,8 +3437,8 @@ class CompartmentReportWriter {
                             {"key", keyName},
                             {"symbol", exportType->getName()}}},
               {"contents", formatHex({buffer + sealedObjects->offset + start +
-                                          sizeof(uint64_t),
-                                      entry.length - sizeof(uint64_t)},
+                                          sealedObjectHeaderSize,
+                                      entry.length - sealedObjectHeaderSize},
                                      4)}});
         } else {
           static constexpr uint32_t ImportPermitsLoad = (1UL << 31);
@@ -3465,13 +3451,7 @@ class CompartmentReportWriter {
           imports.push_back(json::Object{
               {"kind", "MMIO"},
               {"start", uint32_t(entry.start)},
-              /*
-               * Length and permissions are bit-stuffed into the same 32-bit
-               * word, with the top 8 bits reserved for permission flags and
-               * the bottom 24 for length. See CHERIoT-RTOS's
-               * sdk/core/loader/types.h ReservedPermissionsMask
-               */
-              {"length", entry.length & 0x00ffffff},
+              {"length", entry.size()},
               {"permits_load", (entry.length & ImportPermitsLoad) != 0},
               {"permits_store", (entry.length & ImportPermitsStore) != 0},
               {"permits_load_store_capabilities",
@@ -3639,7 +3619,6 @@ class CompartmentReportWriter {
           if (auto *importEntry = importValue.getAsObject()) {
             if (*importEntry->getString("kind") == "MMIO") {
               const uint64_t start = *importEntry->getInteger("start");
-              const uint64_t end = start + *importEntry->getInteger("length");
               // Skip any entries that aren't in the shared object range.
               if ((start < preSharedObjectStart) ||
                   (start >= preSharedObjectEnd))
@@ -3650,12 +3629,6 @@ class CompartmentReportWriter {
                   continue;
                 StringRef name = sec->name;
                 name.consume_front("__cheriot_shared_object_section_");
-                if (end > (sec->getLMA() + sec->size)) {
-                  error("Shared object import from compartment '" +
-                        compartmentName + "' refers to address range 0x" +
-                        utohexstr(start) + " to 0x" + utohexstr(end) +
-                        " which overlaps shared object " + name);
-                }
                 (*importEntry)["kind"] = "SharedObject";
                 (*importEntry)["shared_object"] = name.str();
                 break;

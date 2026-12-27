@@ -5,8 +5,8 @@
 # RUN: not ld.lld -T lds a.o -o /dev/null --compartment-report=report.json 2>&1 | FileCheck %s
 # RUN: not ls report.json
 
-# CHECK: error: Import from compartment 'test' refers to sealed object 'object' with length 4 but requests an import of length 1.
-# CHECK: error: Sealed object 'object' for compartment 'test' is smaller than its header
+# CHECK: error: {{.*}}: import of sealed object 'object' has length 1, but the object has length 4
+# CHECK: error: {{.*}}: sealed object 'object' is smaller than its header
 
 #--- lds
 SECTIONS {

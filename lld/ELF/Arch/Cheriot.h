@@ -20,6 +20,9 @@ struct ImportTableEntry {
   llvm::support::ulittle32_t start;
   /// Length and permissions
   llvm::support::ulittle32_t length;
+
+  /// Length without the permissions.
+  uint32_t size() const { return length & 0xffffff; }
 };
 
 /**
@@ -71,6 +74,9 @@ struct ExportTable {
   llvm::support::ulittle16_t errorHandlerStackless;
 };
 static_assert(sizeof(ExportTable) == 20);
+
+/// Sealing type and padding.
+constexpr uint32_t sealedObjectHeaderSize = 8;
 
 } // namespace lld::elf
 

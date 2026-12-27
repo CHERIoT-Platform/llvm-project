@@ -1430,39 +1430,83 @@ void InputSectionBase::adjustSplitStackFunctionPrologues(Ctx &ctx, uint8_t *buf,
     switchMorestackCallsToMorestackNonSplit(ctx, prologues, morestackCalls);
 }
 
-// Report an error if a CHERIoT import table refers to part of another file's
-// export table that isn't an entry with a global symbol. The loader resolves
-// imports by address, so it would accept these.
+// Check that imports match the export or sealed object they point to.
 static void checkCheriotImports(Ctx &ctx, const InputSection &sec,
                                 const uint8_t *buf) {
   ArrayRef<ImportTableEntry> imports(
       reinterpret_cast<const ImportTableEntry *>(buf),
       sec.getSize() / sizeof(ImportTableEntry));
-  for (InputSectionBase *exports : ctx.inputSections) {
+  for (InputSectionBase *target : ctx.inputSections) {
+    bool isSealedObjects = target->name == ".sealed_objects";
     // The switcher's export table has its own name.
-    if ((exports->name != ".compartment_export_table" &&
-         exports->name != ".cheriot_export_table") ||
-        !exports->isLive() || exports->file == sec.file)
+    bool isOtherExportTable = (target->name == ".compartment_export_table" ||
+                               target->name == ".cheriot_export_table") &&
+                              target->file != sec.file;
+    if (!target->isLive() || (!isSealedObjects && !isOtherExportTable))
       continue;
     for (auto [i, import] : enumerate(imports)) {
-      // The low bit of the address marks library calls.
-      uint64_t value = (import.start & ~1) - exports->getVA();
-      if (value >= exports->getSize())
+      uint32_t start = import.start;
+      // The low bit of an export's address marks library calls.
+      if (isOtherExportTable)
+        start &= ~1;
+      uint64_t value = start - target->getVA();
+      // Skip imports that don't point into the target section.
+      if (value >= target->getSize())
         continue;
-      // An entry can also have local symbols if it has aliases.
-      if (none_of(exports->file->getSymbols(), [&](Symbol *sym) {
-            auto *d = dyn_cast<Defined>(sym);
-            return d && d->section == exports && d->value == value &&
-                   !d->isLocal();
-          }))
-        Err(ctx) << sec.getObjMsg(i * sizeof(ImportTableEntry))
-                 << ": import refers to " << exports->getObjMsg(value)
-                 << ", which is not an exported entry";
+      uint64_t off = i * sizeof(ImportTableEntry);
+      if (isOtherExportTable) {
+        // The import must point to an entry with a global symbol. The entry can
+        // also have local symbols if it has aliases.
+        if (none_of(target->file->getSymbols(), [&](Symbol *sym) {
+              auto *d = dyn_cast<Defined>(sym);
+              return d && d->section == target && d->value == value &&
+                     !d->isLocal();
+            }))
+          Err(ctx) << sec.getObjMsg(off) << ": import refers to "
+                   << target->getObjMsg(value)
+                   << ", which is not an exported entry";
+      } else if (isSealedObjects) {
+        // The import must cover exactly one sealed object, including its
+        // header.
+        Defined *d = target->getEnclosingObject(value);
+        if (!d || d->value != value)
+          Err(ctx) << sec.getObjMsg(off) << ": import refers to "
+                   << target->getObjMsg(value)
+                   << ", which is not a sealed object";
+        else if (d->getSize(ctx) != import.length)
+          Err(ctx) << sec.getObjMsg(off) << ": import of sealed object '"
+                   << d->getName() << "' has length " << import.length
+                   << ", but the object has length " << d->getSize(ctx);
+        else if (import.length < sealedObjectHeaderSize)
+          Err(ctx) << sec.getObjMsg(off) << ": sealed object '" << d->getName()
+                   << "' is smaller than its header";
+      }
     }
   }
 }
 
-// Diagnose CHERIoT initialisers that would trap in the loader.
+// Check that imports don't go past the end of a shared object.
+static void checkCheriotSharedObjectImports(Ctx &ctx, const InputSection &sec,
+                                            const uint8_t *buf) {
+  ArrayRef<ImportTableEntry> imports(
+      reinterpret_cast<const ImportTableEntry *>(buf),
+      sec.getSize() / sizeof(ImportTableEntry));
+  // The linker script defines these, so they only exist as output sections.
+  for (OutputSection *object : ctx.outputSections) {
+    StringRef name = object->name;
+    if (!name.consume_front("__cheriot_shared_object_section_"))
+      continue;
+    for (auto [i, import] : enumerate(imports)) {
+      uint64_t off = import.start - object->addr;
+      if (off < object->size && import.size() > object->size - off)
+        Err(ctx) << sec.getObjMsg(i * sizeof(ImportTableEntry))
+                 << ": import extends past the end of shared object '" << name
+                 << "'";
+    }
+  }
+}
+
+// Check for initialisers that would trap in the loader.
 static void checkCheriotInitialisers(Ctx &ctx, const InputSection &sec,
                                      const uint8_t *buf) {
   // Initialisers have the same layout as imports.
@@ -1497,6 +1541,7 @@ static void checkCheriotInitialisers(Ctx &ctx, const InputSection &sec,
   }
 }
 
+// Check that an export table contains a whole number of entries.
 static void checkCheriotExportSize(Ctx &ctx, const InputSection &sec) {
   if (sec.getSize() % sizeof(ExportTableEntry))
     Err(ctx) << &sec << ": export table size (" << sec.getSize()
@@ -1504,6 +1549,7 @@ static void checkCheriotExportSize(Ctx &ctx, const InputSection &sec) {
              << sizeof(ExportTableEntry) << ")";
 }
 
+// Check for malformed export table entries.
 static void checkCheriotExports(Ctx &ctx, const InputSection &sec,
                                 const uint8_t *buf) {
   constexpr uint64_t start = sizeof(ExportTable);
@@ -1526,6 +1572,7 @@ static void checkCheriotExports(Ctx &ctx, const InputSection &sec,
   }
 }
 
+// Check that the offsets of exported functions fit in the export table.
 static void checkCheriotExportOffsets(Ctx &ctx, const InputSection &sec) {
   ArrayRef<Relocation> relocs = sec.relocs();
   for (size_t i = 0; i + 1 < relocs.size(); ++i) {
@@ -1541,6 +1588,26 @@ static void checkCheriotExportOffsets(Ctx &ctx, const InputSection &sec) {
   }
 }
 
+// Check that the types of sealed objects are sealing keys.
+static void checkCheriotSealingTypes(Ctx &ctx, const InputSection &sec) {
+  for (const Relocation &rel : sec.relocs()) {
+    auto *d = dyn_cast<Defined>(rel.sym);
+    auto *exports = d ? dyn_cast_or_null<InputSection>(d->section) : nullptr;
+    if (!exports || exports->name != ".compartment_export_table")
+      continue;
+    ArrayRef<ExportTableEntry> entries(
+        reinterpret_cast<const ExportTableEntry *>(exports->content().data()),
+        exports->getSize() / sizeof(ExportTableEntry));
+    uint64_t off = d->getVA(ctx, rel.addend) - exports->getVA();
+    uint64_t i = off / sizeof(ExportTableEntry);
+    if (off < sizeof(ExportTable) || off % sizeof(ExportTableEntry) ||
+        i >= entries.size() || !entries[i].is_sealing_type())
+      Err(ctx) << sec.getObjMsg(rel.offset)
+               << ": sealing type is not a sealing key export";
+  }
+}
+
+// Run the checks for CHERIoT's special sections.
 static void checkCheriotSection(Ctx &ctx, const InputSection &sec,
                                 const uint8_t *buf) {
   if (!ctx.arg.isCheriot)
@@ -1552,12 +1619,15 @@ static void checkCheriotSection(Ctx &ctx, const InputSection &sec,
     checkCheriotExportSize(ctx, sec);
   if (ctx.arg.relocatable)
     return;
-  if (sec.name == ".compartment_import_table")
+  if (sec.name == ".compartment_import_table") {
     checkCheriotImports(ctx, sec, buf);
-  else if (sec.name == ".compartment_export_table") {
+    checkCheriotSharedObjectImports(ctx, sec, buf);
+  } else if (sec.name == ".compartment_export_table") {
     checkCheriotExports(ctx, sec, buf);
     checkCheriotExportOffsets(ctx, sec);
-  } else if (sec.name.starts_with(".cheriot_initialiser."))
+  } else if (sec.name == ".sealed_objects")
+    checkCheriotSealingTypes(ctx, sec);
+  else if (sec.name.starts_with(".cheriot_initialiser."))
     checkCheriotInitialisers(ctx, sec, buf);
 }
 

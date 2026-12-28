@@ -249,10 +249,6 @@ class LLVM_ABI MCStreamer {
   /// locations for diagnostics.
   const SMLoc *StartTokLocPtr = nullptr;
 
-  /// Array of locations that contain fat pointers and the expressions used to
-  /// initialise them.
-  SmallVector<std::tuple<MCSymbol*, const MCExpr*, StringRef>, 32> FatRelocs;
-
   /// The next unique ID to use when creating a WinCFI-related section (.pdata
   /// or .xdata). This ID ensures that we have a one-to-one mapping from
   /// code section to unwind info section, which MSVC's incremental linker

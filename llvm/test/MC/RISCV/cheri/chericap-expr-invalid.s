@@ -8,6 +8,12 @@ foo:
 ## No add/sub relocations
 .chericap foo - bar
 # CHECK: error: symbol 'bar' can not be undefined in a subtraction expression
+.chericap foo - bar + 4
+# CHECK: error: symbol 'bar' can not be undefined in a subtraction expression
+
+baz:
+.chericap foo - baz
+# CHECK: error: cannot represent a symbol difference as a capability
 
 ## Make sure we don't fold this to bar
 .chericap foo + (bar - foo)

@@ -915,15 +915,15 @@ bool RISCVAsmBackend::addReloc(const MCFragment &F, const MCFixup &Fixup,
       break;
     case llvm::FK_Cap_8:
     case llvm::FK_Cap_16:
-      if (auto *RefB = Target.getSubSym()) {
-        const auto &SymB = cast<MCSymbol>(*RefB);
-        if (SymB.isUndefined()) {
-          getContext().reportError(
-              Fixup.getLoc(),
-              Twine("symbol '") + SymB.getName() +
-                  "' can not be undefined in a subtraction expression");
-        }
-      }
+      if (Target.getSubSym()->isUndefined())
+        getContext().reportError(
+            Fixup.getLoc(),
+            Twine("symbol '") + Target.getSubSym()->getName() +
+                "' can not be undefined in a subtraction expression");
+      else
+        getContext().reportError(
+            Fixup.getLoc(),
+            "cannot represent a symbol difference as a capability");
       return false;
     default:
       llvm_unreachable("unsupported fixup size");
@@ -992,6 +992,30 @@ void RISCVAsmBackend::applyFixup(const MCFragment &F, const MCFixup &Fixup,
   MCFixupKind Kind = Fixup.getKind();
   if (mc::isRelocation(Kind))
     return;
+  switch (Kind) {
+  default:
+    break;
+  // Write constants that weren't known when .chericap was parsed.
+  case FK_Cap_8:
+    if (Target.isAbsolute())
+      support::endian::write64le(Data, uint32_t(Value));
+    return;
+  case FK_Cap_16:
+    if (Target.isAbsolute()) {
+      support::endian::write64le(Data, Value);
+      support::endian::write64le(Data + 8, 0);
+    }
+    return;
+  case RISCV::fixup_riscv_cheriot1_compartment_code_hi:
+  case RISCV::fixup_riscv_cheriot1_compartment_data_hi:
+  case RISCV::fixup_riscv_cheriot1_compartment_lo_i:
+  case RISCV::fixup_riscv_cheriot1_compartment_lo_s:
+  case RISCV::fixup_riscv_cheriot1_compartment_size:
+    if (Target.isAbsolute())
+      getContext().reportError(
+          Fixup.getLoc(), "operand must be a symbol or label, not a constant");
+    return;
+  }
   MCContext &Ctx = getContext();
   MCFixupKindInfo Info = getFixupKindInfo(Kind);
   if (!Value)

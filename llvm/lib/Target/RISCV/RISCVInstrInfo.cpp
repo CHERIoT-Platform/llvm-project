@@ -695,6 +695,25 @@ void RISCVInstrInfo::copyPhysReg(MachineBasicBlock &MBB,
   llvm_unreachable("Impossible reg-to-reg copy");
 }
 
+/// In pure-capability mode, emergency register-scavenging slots are sized for
+/// full capabilities. Widen any GPR targeting a recorded scavenging slot to its
+/// enclosing YGPR so live capability tags are preserved across the spill.
+static void widenPureCapScavengingReg(const MachineFunction &MF,
+                                      const TargetRegisterInfo &TRI, int FI,
+                                      Register &Reg,
+                                      const TargetRegisterClass *&RC) {
+  if (!RISCV::GPRRegClass.hasSubClassEq(RC) ||
+      !MF.getInfo<RISCVMachineFunctionInfo>()->isScavengingFrameIndex(FI))
+    return;
+  assert(Reg.isPhysical() && "Expected physical reg for scavenging spill");
+  if (RISCV::GPRRegClass.contains(Reg)) {
+    Reg =
+        TRI.getMatchingSuperReg(Reg, RISCV::sub_cap_addr, &RISCV::YGPRRegClass);
+    assert(Reg.isValid() && "Missing enclosing YGPR for scavenged GPR");
+  }
+  RC = &RISCV::YGPRRegClass;
+}
+
 void RISCVInstrInfo::storeRegToStackSlot(MachineBasicBlock &MBB,
                                          MachineBasicBlock::iterator I,
                                          Register SrcReg, bool IsKill, int FI,
@@ -705,8 +724,12 @@ void RISCVInstrInfo::storeRegToStackSlot(MachineBasicBlock &MBB,
   MachineFrameInfo &MFI = MF->getFrameInfo();
   Align Alignment = MFI.getObjectAlign(FI);
 
+  const bool IsPureCapABI = RISCVABI::isCheriPureCapABI(STI.getTargetABI());
+  if (IsPureCapABI)
+    widenPureCapScavengingReg(*MF, TRI, FI, SrcReg, RC);
+
   unsigned Opcode;
-  if (RISCVABI::isCheriPureCapABI(STI.getTargetABI())) {
+  if (IsPureCapABI) {
     if (RISCV::GPRRegClass.hasSubClassEq(RC)) {
       Opcode = TRI.getRegSizeInBits(RISCV::GPRRegClass) == 32 ? RISCV::CSW
                                                                : RISCV::CSD;
@@ -815,8 +838,12 @@ void RISCVInstrInfo::loadRegFromStackSlot(MachineBasicBlock &MBB,
   DebugLoc DL =
       Flags & MachineInstr::FrameDestroy ? MBB.findDebugLoc(I) : DebugLoc();
 
+  const bool IsPureCapABI = RISCVABI::isCheriPureCapABI(STI.getTargetABI());
+  if (IsPureCapABI)
+    widenPureCapScavengingReg(*MF, TRI, FI, DstReg, RC);
+
   unsigned Opcode;
-  if (RISCVABI::isCheriPureCapABI(STI.getTargetABI())) {
+  if (IsPureCapABI) {
     if (RISCV::GPRRegClass.hasSubClassEq(RC)) {
       Opcode = TRI.getRegSizeInBits(RISCV::GPRRegClass) == 32 ? RISCV::CLW
                                                                : RISCV::CLD;

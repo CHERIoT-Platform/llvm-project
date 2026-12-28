@@ -1,0 +1,93 @@
+# RUN: split-file %s %t
+# RUN: llc -mtriple=riscv32-unknown-unknown \
+# RUN:   -mattr=+e,+m,+c,+xcheriot -target-abi=cheriot-baremetal \
+# RUN:   -run-pass=prolog-epilog -verify-machineinstrs %t/rv32e.mir -o - \
+# RUN:   | FileCheck %t/rv32e.mir
+# RUN: llc -mtriple=riscv64-unknown-unknown \
+# RUN:   -mattr=+xcheri,+xcheripurecap -target-abi=l64pc128 \
+# RUN:   -run-pass=prolog-epilog -verify-machineinstrs %t/rv64.mir -o - \
+# RUN:   | FileCheck %t/rv64.mir
+
+#--- rv32e.mir
+--- |
+  target datalayout = "e-m:e-pf200:64:64:64:32-p:32:32-i64:64-n32-S128-A200-P200-G200"
+
+  define void @emerg_gpr_scavenge_preserves_cap() addrspace(200) #0 {
+    unreachable
+  }
+
+  define void @emerg_gpr_scavenge_live_32bit_gpr() addrspace(200) #0 {
+    unreachable
+  }
+
+  attributes #0 = { "target-features"="+e,+m,+c,+xcheriot" }
+...
+---
+# Tight RV32E emergency GPR scavenging over live YGPRs must widen to CSC_64 / CLC_64,
+# never 32-bit CSW / CLW (which would strip live capability tags).
+name: emerg_gpr_scavenge_preserves_cap
+tracksRegLiveness: true
+stack:
+  - { id: 0, size: 4, alignment: 4 }
+  - { id: 1, size: 8192, alignment: 16 }
+body: |
+  bb.0:
+    liveins: $x1_y, $x4_y, $x5_y, $x6_y, $x7_y, $x8_y, $x9_y, $x10_y, $x11_y, $x12_y, $x13_y, $x14_y, $x15_y
+    ; CHECK-LABEL: name: emerg_gpr_scavenge_preserves_cap
+    ; CHECK:       CSC_64 killed $x10_y, $x2_y, 0 :: (store (s64) into %stack.2)
+    ; CHECK-NOT:   CSW killed $x10,
+    ; CHECK:       $x10_y = CLC_64 $x2_y, 0 :: (load (s64) from %stack.2)
+    ; CHECK-NOT:   $x10 = CLW
+    ; CHECK:       CSC_64 killed $x10_y, $x2_y, 0 :: (store (s64) into %stack.2)
+    ; CHECK:       $x10_y = CLC_64 $x2_y, 0 :: (load (s64) from %stack.2)
+    CSW $x0, %stack.0, 0
+    PseudoCRET implicit $x1_y, implicit $x4_y, implicit $x5_y, implicit $x6_y, implicit $x7_y, implicit $x8_y, implicit $x9_y, implicit $x10_y, implicit $x11_y, implicit $x12_y, implicit $x13_y, implicit $x14_y, implicit $x15_y
+...
+---
+# Emergency GPR scavenging when the victim holds only a live 32-bit GPR ($x10)
+# must still widen cleanly to CSC_64 / CLC_64 and pass MachineVerifier.
+name: emerg_gpr_scavenge_live_32bit_gpr
+tracksRegLiveness: true
+stack:
+  - { id: 0, size: 4, alignment: 4 }
+  - { id: 1, size: 8192, alignment: 16 }
+body: |
+  bb.0:
+    liveins: $x1_y, $x4_y, $x5_y, $x6_y, $x7_y, $x8_y, $x9_y, $x10, $x11_y, $x12_y, $x13_y, $x14_y, $x15_y
+    ; CHECK-LABEL: name: emerg_gpr_scavenge_live_32bit_gpr
+    ; CHECK:       CSC_64 killed $x10_y, $x2_y, 0 :: (store (s64) into %stack.2)
+    ; CHECK-NOT:   CSW killed $x10,
+    ; CHECK:       $x10_y = CLC_64 $x2_y, 0 :: (load (s64) from %stack.2)
+    CSW $x0, %stack.0, 0
+    PseudoCRET implicit $x1_y, implicit $x4_y, implicit $x5_y, implicit $x6_y, implicit $x7_y, implicit $x8_y, implicit $x9_y, implicit $x10, implicit $x11_y, implicit $x12_y, implicit $x13_y, implicit $x14_y, implicit $x15_y
+...
+
+#--- rv64.mir
+--- |
+  target datalayout = "e-m:e-pf200:128:128:128:64-p:64:64-i64:64-i128:128-n32:64-S128-A200-P200-G200"
+
+  define void @emerg_gpr_scavenge_rv64_preserves_cap() addrspace(200) #0 {
+    unreachable
+  }
+
+  attributes #0 = { "target-features"="+64bit,+xcheri,+xcheripurecap" }
+...
+---
+# RV64 pure-cap emergency GPR scavenging over live YGPRs must widen to
+# CSC_128 / CLC_128, never 64-bit CSD / CLD (which would strip capability tags).
+name: emerg_gpr_scavenge_rv64_preserves_cap
+tracksRegLiveness: true
+stack:
+  - { id: 0, size: 8, alignment: 8 }
+  - { id: 1, size: 8192, alignment: 16 }
+body: |
+  bb.0:
+    liveins: $x1_y, $x5_y, $x6_y, $x7_y, $x8_y, $x9_y, $x10_y, $x11_y, $x12_y, $x13_y, $x14_y, $x15_y, $x16_y, $x17_y, $x18_y, $x19_y, $x20_y, $x21_y, $x22_y, $x23_y, $x24_y, $x25_y, $x26_y, $x27_y, $x28_y, $x29_y, $x30_y, $x31_y
+    ; CHECK-LABEL: name: emerg_gpr_scavenge_rv64_preserves_cap
+    ; CHECK:       CSC_128 killed $x10_y, $x2_y, 0 :: (store (s128) into %stack.2)
+    ; CHECK-NOT:   CSD killed $x10,
+    ; CHECK:       $x10_y = CLC_128 $x2_y, 0 :: (load (s128) from %stack.2)
+    ; CHECK-NOT:   $x10 = CLD
+    CSD $x0, %stack.0, 0
+    PseudoCRET implicit $x1_y, implicit $x5_y, implicit $x6_y, implicit $x7_y, implicit $x8_y, implicit $x9_y, implicit $x10_y, implicit $x11_y, implicit $x12_y, implicit $x13_y, implicit $x14_y, implicit $x15_y, implicit $x16_y, implicit $x17_y, implicit $x18_y, implicit $x19_y, implicit $x20_y, implicit $x21_y, implicit $x22_y, implicit $x23_y, implicit $x24_y, implicit $x25_y, implicit $x26_y, implicit $x27_y, implicit $x28_y, implicit $x29_y, implicit $x30_y, implicit $x31_y
+...

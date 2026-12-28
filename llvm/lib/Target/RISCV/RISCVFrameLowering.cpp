@@ -2144,6 +2144,7 @@ void RISCVFrameLowering::processFunctionBeforeFrameFinalized(
     int FI = MFI.CreateSpillStackObject(RegInfo->getSpillSize(*RC),
                                         RegInfo->getSpillAlign(*RC));
     RS->addScavengingFrameIndex(FI);
+    RVFI->addScavengingFrameIndex(FI);
 
     if (IsLargeFunction && RVFI->getBranchRelaxationScratchFrameIndex() == -1)
       RVFI->setBranchRelaxationScratchFrameIndex(FI);

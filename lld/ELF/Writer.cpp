@@ -3641,8 +3641,8 @@ class CompartmentReportWriter {
    */
   void processThreads(OutputSection *sec) {
     uint32_t threadCount = read<uint16_t>(sec->offset);
-    if ((threadCount * 18) + 2 > sec->size)
-      fatal("Thread section is too small for reported thread count ");
+    if ((threadCount * 18) + 2 != sec->size)
+      fatal("Thread section size does not match the thread count");
 
     size_t offset = sec->offset + 2;
 
@@ -3678,9 +3678,9 @@ class CompartmentReportWriter {
       auto trustedStackLength = consume16();
 
       if (!checkStack(stackStart, stackLength))
-        error("Thread " + Twine(i) + "has invalid stack");
+        error("Thread " + Twine(i) + " has invalid stack");
       if (!checkStack(trustedStackStart, trustedStackLength))
-        error("Thread " + Twine(i) + "has invalid trusted stack");
+        error("Thread " + Twine(i) + " has invalid trusted stack");
 
       json::Object thread{
           {"priority", priority},
@@ -3692,9 +3692,10 @@ class CompartmentReportWriter {
       bool foundExport = false;
 
       if (auto *inSec = findInputSection(compartmentExportTables, entryPoint)) {
-        auto inputBase = compartmentExportTables->getLMA() + inSec->outSecOff;
-        if (auto *sym =
-                inSec->getEnclosingObject(entryPoint - inputBase)) {
+        uint64_t value =
+            entryPoint - compartmentExportTables->getLMA() - inSec->outSecOff;
+        auto *sym = inSec->getEnclosingObject(value);
+        if (sym && sym->value == value) {
           entryPointDescription.insert({"provided_by", inSec->file->getName()});
           auto name = sym->getName();
           if (name.consume_front("__export_")) {
@@ -3711,7 +3712,7 @@ class CompartmentReportWriter {
         }
       }
       if (!foundExport) {
-        error("Import table for thread " + Twine(i) + "' refers to address 0x" +
+        error("Entry point for thread " + Twine(i) + " refers to address 0x" +
               utohexstr(entryPoint) + ", which is not a valid export");
         continue;
       }

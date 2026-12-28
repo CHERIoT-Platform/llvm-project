@@ -76,7 +76,7 @@
 
 ; MIPS-RELOCS-LABEL: Symbol table '.symtab' contains
 ; MIPS-RELOCS: [[#%.16x,TEST_ADDR:]]        160 FUNC    LOCAL  DEFAULT    11 .L_Z4testll$local
-; MIPS-RELOCS: [[#%.16x,TEST2_ADDR:]]       164 FUNC    LOCAL  DEFAULT    11 .L_Z5test2ll$local
+; MIPS-RELOCS: [[#%.16x,TEST2_ADDR:]]       160 FUNC    LOCAL  DEFAULT    11 .L_Z5test2ll$local
 ; MIPS-RELOCS: [[#%.16x,TEST_WEAK_ADDR:]]    84 FUNC    LOCAL  DEFAULT    11 .L_Z9test_weakll$local
 
 ;; Local relocations for exception handling:

@@ -35,9 +35,8 @@ int main(void) {
   // TODO: why is this not going in the delay slot?
   // ASM-LABEL: main:
   // ASM:      cgetnull	$c1
-  // ASM-NEXT: clw	$2, $zero, 0($c1)
   // ASM-NEXT: cjr	$c17
-  // ASM-NEXT: nop
+  // ASM-NEXT: clw	$2, $zero, 0($c1)
 }
 
 // This previously crashed in codegen when generating the *p
@@ -58,9 +57,8 @@ int main2(_Atomic(int*) p) {
   return *p;
   // ASM-LABEL: main2:
   // TODO: why is this not going in the delay slot?
-  // ASM:      clw	$2, $zero, 0($c3)
-  // ASM-NEXT: cjr	$c17
-  // ASM-NEXT: nop
+  // ASM:      cjr	$c17
+  // ASM-NEXT: clw	$2, $zero, 0($c3)
 }
 
 

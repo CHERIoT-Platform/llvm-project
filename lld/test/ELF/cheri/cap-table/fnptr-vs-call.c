@@ -7,7 +7,7 @@
 // RUN: llvm-readobj -r %t-fnptr1.o | FileCheck --check-prefix OBJ-FNPTR1 %s
 // OBJ-FNPTR1: Relocations [
 // OBJ-FNPTR1-NEXT: Section ({{.+}}) .rela.text {
-// OBJ-FNPTR1-NEXT:    0x0 R_MIPS_CHERI_CAPTAB20/R_MIPS_NONE/R_MIPS_NONE extern1 0x0
+// OBJ-FNPTR1-NEXT:    0x4 R_MIPS_CHERI_CAPTAB20/R_MIPS_NONE/R_MIPS_NONE extern1 0x0
 // OBJ-FNPTR1-NEXT:  }
 // RUN: llvm-readobj -r %t-fnptr2.o | FileCheck --check-prefix OBJ-FNPTR2 %s
 // OBJ-FNPTR2: Relocations [

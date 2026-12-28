@@ -94,9 +94,8 @@ define i64 @load_global_i64_align_8(i64 %y) addrspace(200) nounwind {
 ; CHECK-NEXT:    ld $1, %got_disp(a8)($1)
 ; CHECK-NEXT:    cfromddc $c1, $1
 ; CHECK-NEXT:    csetbounds $c1, $c1, 8
-; CHECK-NEXT:    cld $2, $zero, 0($c1)
 ; CHECK-NEXT:    jr $ra
-; CHECK-NEXT:    nop
+; CHECK-NEXT:    cld $2, $zero, 0($c1)
   %ret = load i64, i64 addrspace(200)* addrspacecast(i64* @a8 to i64 addrspace(200)*), align 8
   ret i64 %ret
 }

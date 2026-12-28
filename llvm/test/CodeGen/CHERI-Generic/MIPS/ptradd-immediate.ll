@@ -11,18 +11,16 @@ define i32 @nneg_nneg(ptr addrspace(200) %p, i16 %x) {
 ; PURECAP:       # %bb.0:
 ; PURECAP-NEXT:    andi $1, $4, 65535
 ; PURECAP-NEXT:    dsll $1, $1, 2
-; PURECAP-NEXT:    clw $2, $1, 4($c3)
 ; PURECAP-NEXT:    cjr $c17
-; PURECAP-NEXT:    nop
+; PURECAP-NEXT:    clw $2, $1, 4($c3)
 ;
 ; HYBRID-LABEL: nneg_nneg:
 ; HYBRID:       # %bb.0:
 ; HYBRID-NEXT:    andi $1, $5, 65535
 ; HYBRID-NEXT:    dsll $1, $1, 2
 ; HYBRID-NEXT:    daddu $1, $4, $1
-; HYBRID-NEXT:    lw $2, 4($1)
 ; HYBRID-NEXT:    jr $ra
-; HYBRID-NEXT:    nop
+; HYBRID-NEXT:    lw $2, 4($1)
   %x.ext = zext i16 %x to i64
   %q = getelementptr [1 x i32], ptr addrspace(200) %p, i64 1, i64 %x.ext
   %ret = load i32, ptr addrspace(200) %q
@@ -38,9 +36,8 @@ define i32 @neg_neg(ptr addrspace(200) %p, i16 %x) {
 ; PURECAP-NEXT:    andi $1, $1, 65535
 ; PURECAP-NEXT:    dnegu $1, $1
 ; PURECAP-NEXT:    dsll $1, $1, 2
-; PURECAP-NEXT:    clw $2, $1, -4($c3)
 ; PURECAP-NEXT:    cjr $c17
-; PURECAP-NEXT:    nop
+; PURECAP-NEXT:    clw $2, $1, -4($c3)
 ;
 ; HYBRID-LABEL: neg_neg:
 ; HYBRID:       # %bb.0:
@@ -48,9 +45,8 @@ define i32 @neg_neg(ptr addrspace(200) %p, i16 %x) {
 ; HYBRID-NEXT:    dsll $1, $1, 2
 ; HYBRID-NEXT:    ori $1, $1, 4
 ; HYBRID-NEXT:    dsubu $1, $4, $1
-; HYBRID-NEXT:    lw $2, -4($1)
 ; HYBRID-NEXT:    jr $ra
-; HYBRID-NEXT:    nop
+; HYBRID-NEXT:    lw $2, -4($1)
   %x.ext = zext i16 %x to i64
   %x.pos = or i64 %x.ext, 1
   %x.neg = sub i64 0, %x.pos
@@ -69,9 +65,8 @@ define i32 @nneg_neg(ptr addrspace(200) %p, i16 %x) {
 ; PURECAP-NEXT:    ori $1, $1, 4
 ; PURECAP-NEXT:    daddiu $2, $zero, 4
 ; PURECAP-NEXT:    dsubu $1, $2, $1
-; PURECAP-NEXT:    clw $2, $1, 0($c3)
 ; PURECAP-NEXT:    cjr $c17
-; PURECAP-NEXT:    nop
+; PURECAP-NEXT:    clw $2, $1, 0($c3)
 ;
 ; HYBRID-LABEL: nneg_neg:
 ; HYBRID:       # %bb.0:
@@ -79,9 +74,8 @@ define i32 @nneg_neg(ptr addrspace(200) %p, i16 %x) {
 ; HYBRID-NEXT:    dsll $1, $1, 2
 ; HYBRID-NEXT:    ori $1, $1, 4
 ; HYBRID-NEXT:    dsubu $1, $4, $1
-; HYBRID-NEXT:    lw $2, 4($1)
 ; HYBRID-NEXT:    jr $ra
-; HYBRID-NEXT:    nop
+; HYBRID-NEXT:    lw $2, 4($1)
   %x.ext = zext i16 %x to i64
   %x.pos = or i64 %x.ext, 1
   %x.neg = sub i64 0, %x.pos
@@ -97,18 +91,16 @@ define i32 @neg_nneg(ptr addrspace(200) %p, i16 %x) {
 ; PURECAP:       # %bb.0:
 ; PURECAP-NEXT:    andi $1, $4, 65535
 ; PURECAP-NEXT:    dsll $1, $1, 2
-; PURECAP-NEXT:    clw $2, $1, -4($c3)
 ; PURECAP-NEXT:    cjr $c17
-; PURECAP-NEXT:    nop
+; PURECAP-NEXT:    clw $2, $1, -4($c3)
 ;
 ; HYBRID-LABEL: neg_nneg:
 ; HYBRID:       # %bb.0:
 ; HYBRID-NEXT:    andi $1, $5, 65535
 ; HYBRID-NEXT:    dsll $1, $1, 2
 ; HYBRID-NEXT:    daddu $1, $4, $1
-; HYBRID-NEXT:    lw $2, -4($1)
 ; HYBRID-NEXT:    jr $ra
-; HYBRID-NEXT:    nop
+; HYBRID-NEXT:    lw $2, -4($1)
   %x.ext = zext i16 %x to i64
   %q = getelementptr [1 x i32], ptr addrspace(200) %p, i64 -1, i64 %x.ext
   %ret = load i32, ptr addrspace(200) %q
@@ -121,17 +113,15 @@ define i32 @nneg_unknown(ptr addrspace(200) %p, i64 %x) {
 ; PURECAP-LABEL: nneg_unknown:
 ; PURECAP:       # %bb.0:
 ; PURECAP-NEXT:    dsll $1, $4, 2
-; PURECAP-NEXT:    clw $2, $1, 4($c3)
 ; PURECAP-NEXT:    cjr $c17
-; PURECAP-NEXT:    nop
+; PURECAP-NEXT:    clw $2, $1, 4($c3)
 ;
 ; HYBRID-LABEL: nneg_unknown:
 ; HYBRID:       # %bb.0:
 ; HYBRID-NEXT:    dsll $1, $5, 2
 ; HYBRID-NEXT:    daddu $1, $4, $1
-; HYBRID-NEXT:    lw $2, 4($1)
 ; HYBRID-NEXT:    jr $ra
-; HYBRID-NEXT:    nop
+; HYBRID-NEXT:    lw $2, 4($1)
   %q = getelementptr [1 x i32], ptr addrspace(200) %p, i64 1, i64 %x
   %ret = load i32, ptr addrspace(200) %q
   ret i32 %ret
@@ -143,17 +133,15 @@ define i32 @neg_unknown(ptr addrspace(200) %p, i64 %x) {
 ; PURECAP-LABEL: neg_unknown:
 ; PURECAP:       # %bb.0:
 ; PURECAP-NEXT:    dsll $1, $4, 2
-; PURECAP-NEXT:    clw $2, $1, -4($c3)
 ; PURECAP-NEXT:    cjr $c17
-; PURECAP-NEXT:    nop
+; PURECAP-NEXT:    clw $2, $1, -4($c3)
 ;
 ; HYBRID-LABEL: neg_unknown:
 ; HYBRID:       # %bb.0:
 ; HYBRID-NEXT:    dsll $1, $5, 2
 ; HYBRID-NEXT:    daddu $1, $4, $1
-; HYBRID-NEXT:    lw $2, -4($1)
 ; HYBRID-NEXT:    jr $ra
-; HYBRID-NEXT:    nop
+; HYBRID-NEXT:    lw $2, -4($1)
   %q = getelementptr [1 x i32], ptr addrspace(200) %p, i64 -1, i64 %x
   %ret = load i32, ptr addrspace(200) %q
   ret i32 %ret

@@ -15,9 +15,8 @@ define ptr addrspace(200) @get(i32 signext %x) {
 ; CHECK-NEXT:    ld $1, %got_disp(array)($1)
 ; CHECK-NEXT:    dsll $2, $4, 4
 ; CHECK-NEXT:    daddu $1, $1, $2
-; CHECK-NEXT:    clc $c3, $1, 0($ddc)
 ; CHECK-NEXT:    jr $ra
-; CHECK-NEXT:    nop
+; CHECK-NEXT:    clc $c3, $1, 0($ddc)
 entry:
   %idxprom = sext i32 %x to i64
   %arrayidx = getelementptr inbounds [2 x ptr addrspace(200)], ptr @array, i64 0, i64 %idxprom

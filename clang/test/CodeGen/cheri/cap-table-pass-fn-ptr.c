@@ -17,9 +17,8 @@ void snprintf_func(void) {
 }
 
 // This should use captab20 for loading the address of snprintf_func
-// ASM:      clcbi	$c3, %captab20(snprintf_func)($c18)
-// ASM-NEXT: clcbi $c12, %capcall20(a)($c18)
+// ASM:      clcbi $c12, %capcall20(a)($c18)
 // ASM-NEXT: cjalr	$c12, $c17
-// ASM-NEXT: nop
+// ASM-NEXT: clcbi	$c3, %captab20(snprintf_func)($c18)
 
 

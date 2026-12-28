@@ -25,10 +25,9 @@ define void @use_after_call() addrspace(200) nounwind {
 ; CHECK-NEXT:    daddiu $1, $1, %pcrel_lo(_CHERI_CAPABILITY_TABLE_-4)
 ; CHECK-NEXT:    cgetpccincoffset $c18, $1
 ; CHECK-NEXT:    addiu $1, $zero, 123
-; CHECK-NEXT:    csw $1, $zero, 12($c11)
 ; CHECK-NEXT:    clcbi $c12, %capcall20(foo)($c18)
 ; CHECK-NEXT:    cjalr $c12, $c17
-; CHECK-NEXT:    nop
+; CHECK-NEXT:    csw $1, $zero, 12($c11)
 ; CHECK-NEXT:    clcbi $c12, %capcall20(one_arg)($c18)
 ; CHECK-NEXT:    cincoffset $c3, $c11, 12
 ; CHECK-NEXT:    cjalr $c12, $c17
@@ -47,12 +46,11 @@ define void @use_after_call() addrspace(200) nounwind {
 ; HYBRID-NEXT:    daddu $1, $1, $25
 ; HYBRID-NEXT:    daddiu $gp, $1, %lo(%neg(%gp_rel(use_after_call)))
 ; HYBRID-NEXT:    addiu $1, $zero, 123
-; HYBRID-NEXT:    sw $1, 12($sp)
 ; HYBRID-NEXT:    ld $25, %call16(foo)($gp)
 ; HYBRID-NEXT:    .reloc .Ltmp0, R_MIPS_JALR, foo
 ; HYBRID-NEXT:  .Ltmp0:
 ; HYBRID-NEXT:    jalr $25
-; HYBRID-NEXT:    nop
+; HYBRID-NEXT:    sw $1, 12($sp)
 ; HYBRID-NEXT:    ld $25, %call16(one_arg)($gp)
 ; HYBRID-NEXT:    .reloc .Ltmp1, R_MIPS_JALR, one_arg
 ; HYBRID-NEXT:  .Ltmp1:

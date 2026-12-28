@@ -33,12 +33,11 @@ define void @call_1000_long_byval() local_unnamed_addr #0 {
 ; HYBRID-NEXT:    ld $7, 24($16)
 ; HYBRID-NEXT:    ld $6, 16($16)
 ; HYBRID-NEXT:    ld $5, 8($16)
-; HYBRID-NEXT:    ld $4, 0($16)
 ; HYBRID-NEXT:    ld $25, %call16(take_1000_long_byval)($gp)
 ; HYBRID-NEXT:    .reloc .Ltmp1, R_MIPS_JALR, take_1000_long_byval
 ; HYBRID-NEXT:  .Ltmp1:
 ; HYBRID-NEXT:    jalr $25
-; HYBRID-NEXT:    nop
+; HYBRID-NEXT:    ld $4, 0($16)
 ; HYBRID-NEXT:    ld $16, 7944($sp) # 8-byte Folded Reload
 ; HYBRID-NEXT:    ld $gp, 7952($sp) # 8-byte Folded Reload
 ; HYBRID-NEXT:    ld $ra, 7960($sp) # 8-byte Folded Reload
@@ -79,12 +78,11 @@ define void @call_1000___intcap_t_byval() local_unnamed_addr #0 {
 ; HYBRID-NEXT:    ld $7, 24($16)
 ; HYBRID-NEXT:    ld $6, 16($16)
 ; HYBRID-NEXT:    ld $5, 8($16)
-; HYBRID-NEXT:    ld $4, 0($16)
 ; HYBRID-NEXT:    ld $25, %call16(take_1000___intcap_t_byval)($gp)
 ; HYBRID-NEXT:    .reloc .Ltmp3, R_MIPS_JALR, take_1000___intcap_t_byval
 ; HYBRID-NEXT:  .Ltmp3:
 ; HYBRID-NEXT:    jalr $25
-; HYBRID-NEXT:    nop
+; HYBRID-NEXT:    ld $4, 0($16)
 ; HYBRID-NEXT:    ld $16, 15944($sp) # 8-byte Folded Reload
 ; HYBRID-NEXT:    ld $gp, 15952($sp) # 8-byte Folded Reload
 ; HYBRID-NEXT:    ld $ra, 15960($sp) # 8-byte Folded Reload

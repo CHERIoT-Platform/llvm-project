@@ -5748,6 +5748,12 @@ def msave_restore : Flag<["-"], "msave-restore">, Group<m_riscv_Features_Group>,
   HelpText<"Enable using library calls for save and restore">;
 def mno_save_restore : Flag<["-"], "mno-save-restore">, Group<m_riscv_Features_Group>,
   HelpText<"Disable using library calls for save and restore">;
+def mcheriot_minimal_ccall_calleesaves : Flag<["-"], "mcheriot-minimal-ccall-calleesaves">,
+  Group<m_riscv_Features_Group>,
+  HelpText<"Treat cs0 and cs1 as caller-saved across CHERIoT cross-compartment calls (CHERIoT only)">;
+def mno_cheriot_minimal_ccall_calleesaves : Flag<["-"], "mno-cheriot-minimal-ccall-calleesaves">,
+  Group<m_riscv_Features_Group>,
+  HelpText<"Treat cs0 and cs1 as callee-saved across CHERIoT cross-compartment calls (CHERIoT only)">;
 } // let Flags = [TargetSpecific]
 let Flags = [TargetSpecific] in {
 def menable_experimental_extensions : Flag<["-"], "menable-experimental-extensions">, Group<m_Group>,

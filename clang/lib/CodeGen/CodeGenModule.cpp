@@ -1509,6 +1509,15 @@ void CodeGenModule::Release() {
           llvm::Module::Error, "cheriot-compartment",
           llvm::MDString::get(Ctx, getLangOpts().CheriCompartmentName));
     }
+
+    if (ABIStr == "cheriot" || ABIStr == "cheriot-baremetal") {
+      bool MinimalCCallCalleeSaves =
+          getTarget().getTargetOpts().FeatureMap.lookup(
+              "cheriot-minimal-ccall-calleesaves");
+      getModule().addModuleFlag(llvm::Module::Error,
+                                "cheriot-minimal-ccall-calleesaves",
+                                MinimalCCallCalleeSaves ? 1U : 0U);
+    }
   }
 
   if (CodeGenOpts.SanitizeCfiCrossDso) {

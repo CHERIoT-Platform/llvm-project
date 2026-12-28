@@ -15,6 +15,7 @@
 #include "MCTargetDesc/RISCVMCTargetDesc.h"
 #include "RISCVMachineFunctionInfo.h"
 #include "RISCVSubtarget.h"
+#include "llvm/ADT/SmallPtrSet.h"
 #include "llvm/BinaryFormat/Dwarf.h"
 #include "llvm/CodeGen/CFIInstBuilder.h"
 #include "llvm/CodeGen/LivePhysRegs.h"
@@ -2160,8 +2161,196 @@ void RISCVFrameLowering::processFunctionBeforeFrameFinalized(
   RVFI->setCalleeSavedStackSize(Size);
 }
 
+// Emits DW_CFA_def_cfa_expression: DW_OP_breg2 0, DW_OP_deref_size 4.
+// Reads the 32-bit address word from the 8-byte CHERIoT capability saved at
+// 0(csp) so unwinders recover CFA == saved cfp while cfp is clobbered.
+static MCCFIInstruction createDefCFADerefSP(const TargetRegisterInfo &TRI,
+                                            Register StackReg) {
+  unsigned DwarfSP = TRI.getDwarfRegNum(StackReg, /*isEH=*/true);
+  assert(DwarfSP < 32 && "Expected SP DWARF register < 32");
+  SmallString<8> Expr;
+  Expr.push_back(static_cast<uint8_t>(dwarf::DW_OP_breg0 + DwarfSP));
+  Expr.push_back(0);
+  Expr.push_back(static_cast<uint8_t>(dwarf::DW_OP_deref_size));
+  Expr.push_back(4);
+
+  SmallString<16> DefCfaExpr;
+  DefCfaExpr.push_back(static_cast<uint8_t>(dwarf::DW_CFA_def_cfa_expression));
+  appendLEB128<LEB128Sign::Unsigned>(DefCfaExpr, Expr.size());
+  DefCfaExpr.append(Expr.str());
+
+  return MCCFIInstruction::createEscape(
+      nullptr, DefCfaExpr.str(), SMLoc(),
+      "DW_CFA_def_cfa_expression (*(uint32_t *)csp)");
+}
+
+// Returns true if MI is an EH-throwing invoke call.
+static bool isInvokeCall(const MachineInstr &MI, bool InsideInvoke) {
+  const MachineBasicBlock *MBB = MI.getParent();
+  if (!MBB->hasEHPadSuccessor())
+    return false;
+  if (InsideInvoke)
+    return true;
+  MachineBasicBlock::const_iterator It(MI);
+  return llvm::none_of(
+      llvm::make_range(std::next(It), MBB->end()),
+      [](const MachineInstr &LaterMI) { return LaterMI.isCall(); });
+}
+
+// Wraps non-tail calls that clobber reserved cfp/cbp on CHERIoT ABIs with a
+// tight-bracket 16-byte csp push/pop and balanced mid-call DWARF CFI.
+static void preserveReservedFPBPAcrossCalls(MachineFunction &MF,
+                                            const RISCVSubtarget &STI,
+                                            const RISCVFrameLowering &TFI) {
+  RISCVABI::ABI ABI = STI.getTargetABI();
+  if (ABI != RISCVABI::ABI_CHERIOT && ABI != RISCVABI::ABI_CHERIOT_BAREMETAL)
+    return;
+  if (MF.getFunction().hasFnAttribute(Attribute::Naked))
+    return;
+
+  Register FrameReg = TFI.hasFP(MF) ? TFI.getFPReg() : Register();
+  Register BaseReg =
+      TFI.hasBP(MF) ? Register(RISCVABI::getBPReg(ABI)) : Register();
+  if (!FrameReg && !BaseReg)
+    return;
+
+  // Collect invoke begin/end EH labels so unpaired landing-pad labels cannot
+  // flip invoke-region tracking inside landing pads.
+  SmallPtrSet<const MCSymbol *, 8> InvokeBeginLabels, InvokeEndLabels;
+  for (const LandingPadInfo &LP : MF.getLandingPads()) {
+    InvokeBeginLabels.insert_range(LP.BeginLabels);
+    InvokeEndLabels.insert_range(LP.EndLabels);
+  }
+
+  const RISCVInstrInfo *TII = STI.getInstrInfo();
+  const RISCVRegisterInfo *RI = STI.getRegisterInfo();
+  auto *RVFI = MF.getInfo<RISCVMachineFunctionInfo>();
+  Register StackReg = TFI.getSPReg();
+  const bool EmitCFI = needsDwarfCFI(MF);
+  unsigned PeakSpillSize = 0;
+
+  for (MachineBasicBlock &MBB : MF) {
+    unsigned InvokeDepth = 0;
+    for (auto MBBI = MBB.begin(), E = MBB.end(); MBBI != E;) {
+      MachineInstr &MI = *MBBI;
+      auto NextIt = std::next(MBBI);
+
+      if (MI.isEHLabel()) {
+        if (MBB.hasEHPadSuccessor()) {
+          const MCSymbol *Sym = MI.getOperand(0).getMCSymbol();
+          if (InvokeBeginLabels.contains(Sym))
+            ++InvokeDepth;
+          else if (InvokeEndLabels.contains(Sym) && InvokeDepth > 0)
+            --InvokeDepth;
+        }
+        MBBI = NextIt;
+        continue;
+      }
+      if (!MI.isCall() || MI.isReturn()) {
+        MBBI = NextIt;
+        continue;
+      }
+
+      bool ClobbersFP = FrameReg && MI.modifiesRegister(FrameReg, RI);
+      bool ClobbersBP = BaseReg && MI.modifiesRegister(BaseReg, RI);
+      if (!ClobbersFP && !ClobbersBP) {
+        MBBI = NextIt;
+        continue;
+      }
+
+      if (isInvokeCall(MI, InvokeDepth > 0)) {
+        MF.getFunction().getContext().diagnose(DiagnosticInfoUnsupported{
+            MF.getFunction(),
+            "Exception-handling invoke clobbering reserved frame or base "
+            "pointer is not supported.",
+            MI.getDebugLoc()});
+        MBBI = NextIt;
+        continue;
+      }
+
+      assert(!STI.is64Bit() && "CHERIoT is RV32 purecap");
+      assert(RVFI->getVarArgsSaveSize() == 0 &&
+             "Expected zero VarArgsSaveSize on CHERIoT purecap");
+
+      DebugLoc DL = MI.getDebugLoc();
+      constexpr unsigned SpillBytes = 16;
+
+      // Push reserved cfp (0(csp)) and optional cbp (8(csp)) immediately
+      // before the call so stack-argument ct0 bounds remain strictly above csp.
+      BuildMI(MBB, MBBI, DL, TII->get(RISCV::CIncOffsetImm), StackReg)
+          .addReg(StackReg)
+          .addImm(-static_cast<int64_t>(SpillBytes));
+
+      if (ClobbersFP) {
+        BuildMI(MBB, MBBI, DL, TII->get(RISCV::CSC_64))
+            .addReg(FrameReg)
+            .addReg(StackReg)
+            .addImm(0)
+            .addMemOperand(MF.getMachineMemOperand(
+                MachinePointerInfo::getUnknownStack(MF),
+                MachineMemOperand::MOStore, 8, Align(8)));
+      }
+      if (ClobbersBP) {
+        BuildMI(MBB, MBBI, DL, TII->get(RISCV::CSC_64))
+            .addReg(BaseReg)
+            .addReg(StackReg)
+            .addImm(8)
+            .addMemOperand(MF.getMachineMemOperand(
+                MachinePointerInfo::getUnknownStack(MF),
+                MachineMemOperand::MOStore, 8, Align(8)));
+      }
+
+      if (EmitCFI && ClobbersFP) {
+        // Omit FrameSetup/FrameDestroy so CFIFixup leaves intra-block pairs
+        // untouched.
+        CFIInstBuilder PreCFI(MBB, MBBI, MachineInstr::NoFlags);
+        PreCFI.insertCFIInst(MCCFIInstruction::createRememberState(nullptr));
+        PreCFI.insertCFIInst(createDefCFADerefSP(*RI, StackReg));
+      }
+
+      // Restore cbp and cfp immediately after the call. Tag cfp restore with
+      // NoMerge so BranchFolding cannot split .cfi_restore_state into a merged
+      // tail block.
+      if (ClobbersBP) {
+        BuildMI(MBB, NextIt, DL, TII->get(RISCV::CLC_64), BaseReg)
+            .addReg(StackReg)
+            .addImm(8)
+            .addMemOperand(MF.getMachineMemOperand(
+                MachinePointerInfo::getUnknownStack(MF),
+                MachineMemOperand::MOLoad, 8, Align(8)));
+      }
+      if (ClobbersFP) {
+        BuildMI(MBB, NextIt, DL, TII->get(RISCV::CLC_64), FrameReg)
+            .addReg(StackReg)
+            .addImm(0)
+            .addMemOperand(
+                MF.getMachineMemOperand(MachinePointerInfo::getUnknownStack(MF),
+                                        MachineMemOperand::MOLoad, 8, Align(8)))
+            .setMIFlag(MachineInstr::NoMerge);
+      }
+
+      if (EmitCFI && ClobbersFP) {
+        CFIInstBuilder PostCFI(MBB, NextIt, MachineInstr::NoFlags);
+        PostCFI.insertCFIInst(MCCFIInstruction::createRestoreState(nullptr));
+      }
+
+      BuildMI(MBB, NextIt, DL, TII->get(RISCV::CIncOffsetImm), StackReg)
+          .addReg(StackReg)
+          .addImm(SpillBytes);
+
+      PeakSpillSize = std::max(PeakSpillSize, SpillBytes);
+      MBBI = NextIt;
+    }
+  }
+
+  if (PeakSpillSize > 0)
+    RVFI->setCallFPBPSpillSize(PeakSpillSize);
+}
+
 void RISCVFrameLowering::processFunctionBeforeFrameIndicesReplaced(
     MachineFunction &MF, RegScavenger *RS) const {
+  preserveReservedFPBPAcrossCalls(MF, STI, *this);
+
   if (MF.getFunction().getCallingConv() ==
           CallingConv::CHERIoT_CompartmentCall ||
       MF.getFunction().getCallingConv() ==
@@ -2798,6 +2987,19 @@ bool RISCVFrameLowering::enableShrinkWrapping(const MachineFunction &MF) const {
   // Keep the conventional code flow when not optimizing.
   if (MF.getFunction().hasOptNone())
     return false;
+
+  // ShrinkWrap tracks bare physical-register reads via CSRegs. When FP is
+  // reserved under hasFP but omitted from CSRegs (e.g., CHERIoT minimal
+  // cross-compartment CSRs), disable shrink-wrapping so bare cfp reads like
+  // llvm.frameaddress(0) remain dominated by prologue setup.
+  if (hasFP(MF)) {
+    Register FrameReg = getFPReg();
+    const MCPhysReg *CSRegs = MF.getRegInfo().getCalleeSavedRegs();
+    for (unsigned I = 0; CSRegs[I]; ++I)
+      if (CSRegs[I] == FrameReg)
+        return true;
+    return false;
+  }
 
   return true;
 }

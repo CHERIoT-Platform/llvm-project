@@ -29,6 +29,19 @@
 
 using namespace llvm;
 
+namespace {
+// Returns true when CHERIoT cross-compartment calls omit cs0/cs1 from CSRs.
+bool useCheriotMinimalCCallCalleeSaves(const RISCVSubtarget &STI,
+                                       CallingConv::ID CC) {
+  RISCVABI::ABI ABI = STI.getTargetABI();
+  return (ABI == RISCVABI::ABI_CHERIOT ||
+          ABI == RISCVABI::ABI_CHERIOT_BAREMETAL) &&
+         STI.hasCheriotMinimalCCallCalleeSaves() &&
+         (CC == CallingConv::CHERIoT_CompartmentCall ||
+          CC == CallingConv::CHERIoT_CompartmentCallee);
+}
+} // namespace
+
 static cl::opt<bool> DisableCostPerUse("riscv-disable-cost-per-use",
                                        cl::init(false), cl::Hidden);
 static cl::opt<bool>
@@ -121,6 +134,9 @@ RISCVRegisterInfo::getCalleeSavedRegs(const MachineFunction *MF) const {
     return CSR_ILP32_LP64_SaveList;
   case RISCVABI::ABI_CHERIOT:
   case RISCVABI::ABI_CHERIOT_BAREMETAL:
+    if (useCheriotMinimalCCallCalleeSaves(Subtarget,
+                                          MF->getFunction().getCallingConv()))
+      return CSR_CHERIOT_CCall_SaveList;
     return CSR_CHERIOT_SaveList;
   case RISCVABI::ABI_IL32PC64:
   case RISCVABI::ABI_L64PC128:
@@ -986,6 +1002,8 @@ RISCVRegisterInfo::getCallPreservedMask(const MachineFunction & MF,
     return CSR_ILP32_LP64_RegMask;
   case RISCVABI::ABI_CHERIOT:
   case RISCVABI::ABI_CHERIOT_BAREMETAL:
+    if (useCheriotMinimalCCallCalleeSaves(Subtarget, CC))
+      return CSR_CHERIOT_CCall_RegMask;
     return CSR_CHERIOT_RegMask;
   case RISCVABI::ABI_IL32PC64:
   case RISCVABI::ABI_L64PC128:
@@ -1050,6 +1068,17 @@ void RISCVRegisterInfo::getOffsetOpcodes(const StackOffset &Offset,
     Ops.push_back(dwarf::DW_OP_mul);
     Ops.push_back(dwarf::DW_OP_minus);
   }
+}
+
+unsigned RISCVRegisterInfo::getGPRAllocationOrder(const MachineFunction &MF,
+                                                  bool IsCap) {
+  const auto &STI = MF.getSubtarget<RISCVSubtarget>();
+  if (!useCheriotMinimalCCallCalleeSaves(STI,
+                                         MF.getFunction().getCallingConv()))
+    return 0;
+  if (!STI.hasStdExtZca() || (IsCap && !STI.enableCheriRVCInstrs()))
+    return 0;
+  return 1;
 }
 
 unsigned

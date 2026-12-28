@@ -348,12 +348,25 @@ class GPRRegisterClass<dag regList>
 
 // The order of registers represents the preferred allocation sequence.
 // Registers are listed in the order caller-save, callee-save, specials.
+// AltOrder 1 prioritizes compressible s0..s1 (X8..X9 / X8_Y..X9_Y) ahead of
+// non-compressible t0..t2 (X5..X7 / X5_Y..X7_Y) when s0..s1 are non-CSR
+// (CHERIoT compartment functions under +cheriot-minimal-ccall-calleesaves with RVC).
 def GPR : GPRRegisterClass<(add (sequence "X%u", 10, 17),
                                 (sequence "X%u", 5, 7),
                                 (sequence "X%u", 28, 31),
                                 (sequence "X%u", 8, 9),
                                 (sequence "X%u", 18, 27),
-                                (sequence "X%u", 0, 4))>;
+                                (sequence "X%u", 0, 4))> {
+  let AltOrders = [(add (sequence "X%u", 10, 17),
+                        (sequence "X%u", 8, 9),
+                        (sequence "X%u", 5, 7),
+                        (sequence "X%u", 28, 31),
+                        (sequence "X%u", 18, 27),
+                        (sequence "X%u", 0, 4))];
+  let AltOrderSelect = [{
+    return RISCVRegisterInfo::getGPRAllocationOrder(MF, /*IsCap=*/false);
+  }];
+}
 
 def YGPR
     : RegisterClass<"RISCV", [YLenVT, YLenFloatVT], 64,
@@ -361,6 +374,12 @@ def YGPR
                         (sequence "X%u_Y", 28, 31), (sequence "X%u_Y", 8, 9),
                         (sequence "X%u_Y", 18, 27), (sequence "X%u_Y", 0, 4))> {
   let RegInfos = YLenRI;
+  let AltOrders = [(add(sequence "X%u_Y", 10, 17), (sequence "X%u_Y", 8, 9),
+                       (sequence "X%u_Y", 5, 7), (sequence "X%u_Y", 28, 31),
+                       (sequence "X%u_Y", 18, 27), (sequence "X%u_Y", 0, 4))];
+  let AltOrderSelect = [{
+    return RISCVRegisterInfo::getGPRAllocationOrder(MF, /*IsCap=*/true);
+  }];
 }
 
 def GPRE : RegisterClass<"RISCV", [XLenVT, i32], 32,

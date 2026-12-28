@@ -543,16 +543,21 @@ static bool rewriteCheriotLowRelocs(Ctx &ctx, InputSection &sec) {
           break;
         }
       if (!target) {
-        error(
-            "Could not find R_RISCV_CHERIOT1_COMPARTMENT_CODE_HI relocation for " +
-            toStr(ctx, *r.sym));
+        Err(ctx) << sec.getLocation(r.offset)
+                 << ": could not find R_RISCV_CHERIOT1_COMPARTMENT_CODE_HI "
+                    "relocation for "
+                 << r.sym;
+        continue;
       }
       modified = true;
       // If the target is PCC-relative then the auipcc can't be erased and so
       // skip the rewriting.
       if (isPCCRelative(ctx, nullptr, target->sym)) {
-        assert(r.type != INTERNAL_RISCV_CHERIOT1_COMPARTMENT_LO_S &&
-               "Malformed R_RISCV_CHERIOT1_COMPARTMENT_LO_S relocation!");
+        if (r.type == INTERNAL_RISCV_CHERIOT1_COMPARTMENT_LO_S) {
+          Err(ctx) << sec.getLocation(r.offset)
+                   << ": store to read-only symbol " << target->sym;
+          continue;
+        }
         r.type = INTERNAL_RISCV_CHERIOT1_COMPARTMENT_PCCREL_LO_I;
         r.expr = RE_RISCV_PC_INDIRECT;
         continue;

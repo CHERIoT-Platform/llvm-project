@@ -11,7 +11,6 @@
 #include "llvm/ADT/StringRef.h"
 #include "llvm/ADT/Twine.h"
 #include "llvm/BinaryFormat/COFF.h"
-#include "llvm/BinaryFormat/ELF.h"
 #include "llvm/BinaryFormat/MachO.h"
 #include "llvm/DebugInfo/CodeView/SymbolRecord.h"
 #include "llvm/MC/MCAsmInfo.h"
@@ -28,12 +27,10 @@
 #include "llvm/MC/MCRegisterInfo.h"
 #include "llvm/MC/MCSection.h"
 #include "llvm/MC/MCSectionCOFF.h"
-#include "llvm/MC/MCSectionELF.h"
 #include "llvm/MC/MCSymbol.h"
 #include "llvm/MC/MCWin64EH.h"
 #include "llvm/MC/MCWinEH.h"
 #include "llvm/Support/Casting.h"
-#include "llvm/Support/CommandLine.h"
 #include "llvm/Support/ErrorHandling.h"
 #include "llvm/Support/LEB128.h"
 #include "llvm/Support/MathExtras.h"
@@ -1332,42 +1329,6 @@ void MCStreamer::finish(SMLoc EndLoc) {
       (!WinFrameInfos.empty() && !WinFrameInfos.back()->End)) {
     getContext().reportError(EndLoc, "Unfinished frame!");
     return;
-  }
-
-  if (!FatRelocs.empty()) {
-    MCSection *DefaultRelocSection = Context.getELFSection("__cap_relocs",
-        ELF::SHT_PROGBITS, ELF::SHF_ALLOC);
-    DefaultRelocSection->setAlignment(llvm::Align(8));
-    for (auto &R : FatRelocs) {
-      MCSymbol *Sym;
-      const MCExpr *Value;
-      MCSection *RelocSection;
-      StringRef GroupName;
-
-      std::tie(Sym, Value, GroupName) = R;
-      if (GroupName != StringRef()) {
-        RelocSection = Context.getELFSection("__cap_relocs", ELF::SHT_PROGBITS,
-                                             ELF::SHF_ALLOC | ELF::SHF_GROUP, 0,
-                                             GroupName, false);
-        RelocSection->setAlignment(llvm::Align(8));
-      } else {
-        RelocSection = DefaultRelocSection;
-      }
-
-      switchSection(RelocSection);
-
-      emitValue(MCSymbolRefExpr::create(Sym, Context), 8);
-      if (const MCSymbolRefExpr *Sym = dyn_cast<MCSymbolRefExpr>(Value)) {
-        emitValue(Sym, 8);
-        emitZeros(8);
-      } else {
-        const MCBinaryExpr *Bin = cast<MCBinaryExpr>(Value);
-        emitValue(cast<MCSymbolRefExpr>(Bin->getLHS()), 8);
-        emitValue(Bin->getRHS(), 8);
-      }
-      // TODO: Emit size / perms here.
-      emitZeros(16);
-    }
   }
 
   MCTargetStreamer *TS = getTargetStreamer();

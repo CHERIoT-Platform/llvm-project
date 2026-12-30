@@ -863,6 +863,15 @@ bool Sema::checkMustTailAttr(const Stmt *St, const Attr &MTA) {
     return false;
   }
 
+  CallingConv CalleeCC = CalleeType.Func->getCallConv();
+  if (Context.getTargetInfo().cheriCallbackKind() ==
+          TargetInfo::CCB_ImportTable &&
+      (CalleeCC == CC_CHERICCall || CalleeCC == CC_CHERICCallback ||
+       CalleeCC == CC_CHERILibCall)) {
+    Diag(St->getBeginLoc(), diag::err_musttail_cheriot_call) << &MTA;
+    return false;
+  }
+
   if (CalleeType.Func->isVariadic() || CallerType.Func->isVariadic()) {
     Diag(St->getBeginLoc(), diag::err_musttail_no_variadic) << &MTA;
     return false;

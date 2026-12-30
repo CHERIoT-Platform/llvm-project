@@ -30762,6 +30762,10 @@ bool RISCVTargetLowering::isEligibleForTailCallOptimization(
       (CalleeCC == CallingConv::CHERIoT_CompartmentCallee))
     return false;
 
+  if (CallerCC == CallingConv::CHERIoT_CompartmentCall ||
+      CallerCC == CallingConv::CHERIoT_CompartmentCallee)
+    return false;
+
   // A preserve_mostcc callee does not preserve its return registers, so
   // only tail call it from a preserve_mostcc function with the same return
   // type. Otherwise the callee may clobber a register the caller preserves.

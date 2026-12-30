@@ -26471,6 +26471,11 @@ bool RISCVTargetLowering::isEligibleForTailCallOptimization(
     if (Arg.Flags.isByVal())
       return false;
 
+  // Do not tail call cross-compartment calls.
+  if (CalleeCC == CallingConv::CHERIoT_LibraryCall ||
+      CalleeCC == CallingConv::CHERIoT_CompartmentCall)
+    return false;
+
   // musttail bypasses the remaining checks: the checks either reject cases
   // we handle specially (indirect args are forwarded via incoming pointers,
   // stack-passed args reuse the matching incoming layout, sret is forwarded
@@ -26508,12 +26513,9 @@ bool RISCVTargetLowering::isEligibleForTailCallOptimization(
       return false;
   }
 
-  // Do not tail call cross-compartment calls.  We could tail call ones that
-  // are internal to the compartment, but it's unlikely that we'll see much
-  // benefit from that.
-  if ((CalleeCC == CallingConv::CHERIoT_LibraryCall) ||
-      (CalleeCC == CallingConv::CHERIoT_CompartmentCall) ||
-      (CalleeCC == CallingConv::CHERIoT_CompartmentCallee))
+  // We could tail call within the compartment, but it's unlikely that we'll see
+  // much benefit from that.
+  if (CalleeCC == CallingConv::CHERIoT_CompartmentCallee)
     return false;
 
   if (CallerCC == CallingConv::CHERIoT_CompartmentCall ||
@@ -26585,6 +26587,11 @@ SDValue RISCVTargetLowering::LowerCall(CallLoweringInfo &CLI,
       if (auto *GA = dyn_cast<GlobalAlias>(GlobalValue))
         GlobalValue = GA->getAliasee();
       if (!isSafeToDirectCall(MF.getFunction(), *cast<Function>(GlobalValue))) {
+        if (CLI.CB && CLI.CB->isMustTailCall())
+          MF.getFunction().getContext().diagnose(DiagnosticInfoUnsupported{
+              MF.getFunction(),
+              "cannot perform a musttail call that changes the interrupt state",
+              DL.getDebugLoc()});
         // TODO: We should be able to tail call these, we're just missing
         // the relevant node.
         IsTailCall = false;

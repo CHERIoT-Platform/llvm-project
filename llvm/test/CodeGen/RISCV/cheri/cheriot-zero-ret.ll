@@ -34,6 +34,34 @@ entry:
   ret [2 x i32] [i32 1, i32 2]
 }
 
+declare i32 @inner() addrspace(200)
+
+define cheriot_compartmentcalleecc i32 @tail_call() addrspace(200) nounwind {
+  ; CHECK-LABEL: tail_call:
+  ; CHECK: ccall inner
+  ; CHECK: li a1, 0
+  ; CHECK: cret
+  %r = tail call i32 @inner()
+  ret i32 %r
+}
+
+define cheriot_compartmentcallcc void @tail_call_callback() addrspace(200) nounwind {
+  ; CHECK-LABEL: tail_call_callback:
+  ; CHECK: ccall inner
+  ; CHECK: li a0, 0
+  ; CHECK: li a1, 0
+  ; CHECK: cret
+  %r = tail call i32 @inner()
+  ret void
+}
+
+define cheriot_compartmentcalleecc i32 @musttail_call() addrspace(200) nounwind {
+  ; CHECK-LABEL: musttail_call:
+  ; CHECK: ctail tail_call
+  %r = musttail call cheriot_compartmentcalleecc i32 @tail_call()
+  ret i32 %r
+}
+
 attributes #0 = { minsize mustprogress nofree norecurse nosync nounwind optsize readnone willreturn "cheri-compartment"="me" "frame-pointer"="none" "interrupt-state"="enabled" "min-legal-vector-width"="0" "no-builtins" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="cheriot" "target-features"="+relax,+xcheri,-64bit,-save-restore" }
 
 !llvm.linker.options = !{}

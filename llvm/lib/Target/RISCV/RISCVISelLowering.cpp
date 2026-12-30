@@ -26516,6 +26516,10 @@ bool RISCVTargetLowering::isEligibleForTailCallOptimization(
       (CalleeCC == CallingConv::CHERIoT_CompartmentCallee))
     return false;
 
+  if (CallerCC == CallingConv::CHERIoT_CompartmentCall ||
+      CallerCC == CallingConv::CHERIoT_CompartmentCallee)
+    return false;
+
   return true;
 }
 

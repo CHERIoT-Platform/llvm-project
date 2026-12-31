@@ -942,31 +942,39 @@ RISCVTargetLowering::RISCVTargetLowering(const TargetMachine &TM,
   if (Subtarget.hasVendorXCheriot()) {
     // FP64 is "legal" on Cheriot in that we store it in c64 registers, but
     // essentially no operations on it are legal other than load/store/copy.
-    setOperationAction({ISD::ConstantFP, ISD::SELECT_CC, ISD::SETCC}, MVT::f64,
-                       Custom);
+    setOperationAction({ISD::ConstantFP, ISD::SELECT_CC, ISD::STRICT_FSETCC,
+                        ISD::STRICT_FSETCCS},
+                       MVT::f64, Custom);
 
     // These require custom lowering because their inputs might be f64.
     setOperationAction({ISD::SELECT_CC, ISD::SETCC}, MVT::i32, Custom);
     setOperationAction({ISD::FP_TO_UINT, ISD::FP_TO_SINT}, MVT::i32, LibCall);
     setOperationAction({ISD::UINT_TO_FP, ISD::SINT_TO_FP}, MVT::i32, LibCall);
-    setOperationAction({ISD::FP_EXTEND, ISD::STRICT_FP_EXTEND}, MVT::f32,
-                       Custom);
+    setOperationAction({ISD::FP_EXTEND, ISD::STRICT_FP_EXTEND},
+                       {MVT::f16, MVT::bf16}, Custom);
 
     static const unsigned CheriotF64ExpandOps[] = {
         ISD::FMINNUM,     ISD::FMAXNUM,     ISD::FADD,        ISD::FSUB,
         ISD::FMUL,        ISD::FMA,         ISD::FDIV,        ISD::FSQRT,
         ISD::FCEIL,       ISD::FTRUNC,      ISD::FFLOOR,      ISD::FROUND,
         ISD::FROUNDEVEN,  ISD::FRINT,       ISD::FNEARBYINT,  ISD::IS_FPCLASS,
-        ISD::SETCC,       ISD::FMAXIMUM,    ISD::FMINIMUM,    ISD::STRICT_FADD,
+        ISD::SETCC,       ISD::FREM,        ISD::STRICT_FREM, ISD::STRICT_FADD,
         ISD::STRICT_FSUB, ISD::STRICT_FMUL, ISD::STRICT_FDIV, ISD::STRICT_FSQRT,
         ISD::STRICT_FMA,  ISD::FNEG,        ISD::FABS,        ISD::FCOPYSIGN,
-        ISD::BR_CC,       ISD::SELECT,      ISD::FREM,        ISD::STRICT_FREM};
+        ISD::BR_CC,       ISD::SELECT};
     setOperationAction(CheriotF64ExpandOps, MVT::f64, Expand);
+    setOperationAction({ISD::FMINIMUM, ISD::FMAXIMUM, ISD::FMINIMUMNUM,
+                        ISD::FMAXIMUMNUM, ISD::FSIN, ISD::FCOS, ISD::FPOW,
+                        ISD::FP_TO_FP16, ISD::STRICT_FP_TO_FP16,
+                        ISD::FP_TO_BF16, ISD::STRICT_FP_TO_BF16},
+                       MVT::f64, LibCall);
     setCondCodeAction(FPCCToExpand, MVT::f64, Expand);
 
     setTruncStoreAction(MVT::f64, MVT::f16, Expand);
+    setTruncStoreAction(MVT::f64, MVT::bf16, Expand);
     setTruncStoreAction(MVT::f64, MVT::f32, Expand);
     setLoadExtAction(ISD::EXTLOAD, MVT::f64, MVT::f16, Expand);
+    setLoadExtAction(ISD::EXTLOAD, MVT::f64, MVT::bf16, Expand);
     setLoadExtAction(ISD::EXTLOAD, MVT::f64, MVT::f32, Expand);
   }
 
@@ -8304,6 +8312,38 @@ RISCVTargetLowering::lowerConstantFP(SDValue Op, SelectionDAG &DAG,
   return DAG.getNode(ISD::FNEG, DL, VT, Const);
 }
 
+static SDValue lowerCheriotF64StrictSetCC(SDValue Op, SelectionDAG &DAG) {
+  SDLoc DL(Op);
+  SDValue Chain = Op.getOperand(0);
+  SDValue LHS = Op.getOperand(1);
+  SDValue RHS = Op.getOperand(2);
+  ISD::CondCode CC = cast<CondCodeSDNode>(Op.getOperand(3))->get();
+
+  SDValue Res = DAG.getBitcast(MVT::c64, LHS);
+  SDValue ResRHS = DAG.getBitcast(MVT::c64, RHS);
+  DAG.getTargetLoweringInfo().softenSetCCOperands(
+      DAG, MVT::f64, Res, ResRHS, CC, DL, LHS, RHS, Chain,
+      Op.getOpcode() == ISD::STRICT_FSETCCS);
+  if (ResRHS)
+    Res = DAG.getSetCC(DL, Op.getValueType(), Res, ResRHS, CC);
+  return DAG.getMergeValues({Res, Chain}, DL);
+}
+
+// Extend f16 or bf16 to f64 through f32.
+static SDValue lowerCheriotF16Extend(SDValue Op, SelectionDAG &DAG) {
+  if (Op.getValueType() != MVT::f64)
+    return SDValue();
+
+  SDLoc DL(Op);
+  if (Op->isStrictFPOpcode()) {
+    auto [Ext, Chain] = DAG.getStrictFPExtendOrRound(
+        Op.getOperand(1), Op.getOperand(0), DL, MVT::f32);
+    return DAG.getStrictFPExtendOrRound(Ext, Chain, DL, MVT::f64).first;
+  }
+  SDValue Ext = DAG.getNode(ISD::FP_EXTEND, DL, MVT::f32, Op.getOperand(0));
+  return DAG.getNode(ISD::FP_EXTEND, DL, MVT::f64, Ext);
+}
+
 static SDValue LowerPREFETCH(SDValue Op, const RISCVSubtarget &Subtarget,
                              SelectionDAG &DAG) {
 
@@ -9179,9 +9219,13 @@ SDValue RISCVTargetLowering::LowerOperation(SDValue Op,
       return lowerFP_ROUND_F64ToBF16(Op, DAG, Subtarget);
     [[fallthrough]];
   case ISD::FP_EXTEND:
+    if (Subtarget.hasVendorXCheriot())
+      return lowerCheriotF16Extend(Op, DAG);
     return lowerVectorFPExtendOrRound(Op, DAG);
   case ISD::STRICT_FP_ROUND:
   case ISD::STRICT_FP_EXTEND:
+    if (Subtarget.hasVendorXCheriot())
+      return lowerCheriotF16Extend(Op, DAG);
     return lowerStrictFPExtendOrRoundLike(Op, DAG);
   case ISD::SINT_TO_FP:
   case ISD::UINT_TO_FP:
@@ -10034,35 +10078,6 @@ SDValue RISCVTargetLowering::LowerOperation(SDValue Op,
   case ISD::SETCC: {
     MVT OpVT = Op.getOperand(0).getSimpleValueType();
 
-    if (Subtarget.hasVendorXCheriot() &&
-        (OpVT == MVT::f64 || Op.getValueType() == MVT::f64)) {
-
-      SDNode *N = Op.getNode();
-      bool IsStrict = N->isStrictFPOpcode();
-      SDValue Op0 = N->getOperand(IsStrict ? 1 : 0);
-      SDValue Op1 = N->getOperand(IsStrict ? 2 : 1);
-      SDValue Chain = IsStrict ? N->getOperand(0) : SDValue();
-      ISD::CondCode CCCode =
-          cast<CondCodeSDNode>(N->getOperand(IsStrict ? 3 : 2))->get();
-
-      EVT VT = Op0.getValueType();
-      SDValue NewLHS = DAG.getBitcast(MVT::c64, Op0);
-      SDValue NewRHS = DAG.getBitcast(MVT::c64, Op1);
-      softenSetCCOperands(DAG, VT, NewLHS, NewRHS, CCCode, SDLoc(N), Op0, Op1,
-                          Chain, N->getOpcode() == ISD::STRICT_FSETCCS);
-
-      // Update N to have the operands specified.
-      if (NewRHS.getNode()) {
-        if (IsStrict)
-          NewLHS = DAG.getNode(ISD::SETCC, SDLoc(N), N->getValueType(0), NewLHS,
-                               NewRHS, DAG.getCondCode(CCCode));
-        else
-          return SDValue(DAG.UpdateNodeOperands(N, NewLHS, NewRHS,
-                                                DAG.getCondCode(CCCode)),
-                         0);
-      }
-    }
-
     if (OpVT.isScalarInteger()) {
       MVT VT = Op.getSimpleValueType();
       SDValue LHS = Op.getOperand(0);
@@ -10460,6 +10475,9 @@ SDValue RISCVTargetLowering::LowerOperation(SDValue Op,
     return lowerToScalableOp(Op, DAG);
   case ISD::STRICT_FSETCC:
   case ISD::STRICT_FSETCCS:
+    if (Subtarget.hasVendorXCheriot() &&
+        Op.getOperand(1).getValueType() == MVT::f64)
+      return lowerCheriotF64StrictSetCC(Op, DAG);
     return lowerVectorStrictFSetcc(Op, DAG);
   case ISD::STRICT_FCEIL:
   case ISD::STRICT_FRINT:

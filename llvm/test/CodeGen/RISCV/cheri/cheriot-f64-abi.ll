@@ -703,6 +703,254 @@ start:
   ret double %r
 }
 
+define double @libcalls(double %a, double %b) nounwind {
+; CHECK-LABEL: libcalls:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    ct.cincoffset sp, sp, -16
+; CHECK-NEXT:    ct.csc ra, 8(sp) # 8-byte Folded Spill
+; CHECK-NEXT:    ct.csc s0, 0(sp) # 8-byte Folded Spill
+; CHECK-NEXT:    ct.cmove s0, a1
+; CHECK-NEXT:  .LBB25_1: # Label of block must be emitted
+; CHECK-NEXT:    ct.auipcc t2, %cheriot_compartment_code_hi(__library_import_libcalls_fminimum)
+; CHECK-NEXT:    ct.clc t2, %cheriot_compartment_lo_i(.LBB25_1)(t2)
+; CHECK-NEXT:    ct.cjalr t2
+; CHECK-NEXT:    ct.cmove a1, s0
+; CHECK-NEXT:  .LBB25_2: # Label of block must be emitted
+; CHECK-NEXT:    ct.auipcc t2, %cheriot_compartment_code_hi(__library_import_libcalls_fmaximum)
+; CHECK-NEXT:    ct.clc t2, %cheriot_compartment_lo_i(.LBB25_2)(t2)
+; CHECK-NEXT:    ct.cjalr t2
+; CHECK-NEXT:    ct.cmove a1, s0
+; CHECK-NEXT:  .LBB25_3: # Label of block must be emitted
+; CHECK-NEXT:    ct.auipcc t2, %cheriot_compartment_code_hi(__library_import_libcalls_fminimum_num)
+; CHECK-NEXT:    ct.clc t2, %cheriot_compartment_lo_i(.LBB25_3)(t2)
+; CHECK-NEXT:    ct.cjalr t2
+; CHECK-NEXT:    ct.cmove a1, s0
+; CHECK-NEXT:  .LBB25_4: # Label of block must be emitted
+; CHECK-NEXT:    ct.auipcc t2, %cheriot_compartment_code_hi(__library_import_libcalls_fmaximum_num)
+; CHECK-NEXT:    ct.clc t2, %cheriot_compartment_lo_i(.LBB25_4)(t2)
+; CHECK-NEXT:    ct.cjalr t2
+; CHECK-NEXT:  .LBB25_5: # Label of block must be emitted
+; CHECK-NEXT:    ct.auipcc t2, %cheriot_compartment_code_hi(__library_import_libcalls_sin)
+; CHECK-NEXT:    ct.clc t2, %cheriot_compartment_lo_i(.LBB25_5)(t2)
+; CHECK-NEXT:    ct.cjalr t2
+; CHECK-NEXT:  .LBB25_6: # Label of block must be emitted
+; CHECK-NEXT:    ct.auipcc t2, %cheriot_compartment_code_hi(__library_import_libcalls_cos)
+; CHECK-NEXT:    ct.clc t2, %cheriot_compartment_lo_i(.LBB25_6)(t2)
+; CHECK-NEXT:    ct.cjalr t2
+; CHECK-NEXT:    ct.cmove a1, s0
+; CHECK-NEXT:  .LBB25_7: # Label of block must be emitted
+; CHECK-NEXT:    ct.auipcc t2, %cheriot_compartment_code_hi(__library_import_libcalls_pow)
+; CHECK-NEXT:    ct.clc t2, %cheriot_compartment_lo_i(.LBB25_7)(t2)
+; CHECK-NEXT:    ct.cjalr t2
+; CHECK-NEXT:    ct.clc ra, 8(sp) # 8-byte Folded Reload
+; CHECK-NEXT:    ct.clc s0, 0(sp) # 8-byte Folded Reload
+; CHECK-NEXT:    ct.cincoffset sp, sp, 16
+; CHECK-NEXT:    ct.cret
+  %1 = call double @llvm.minimum.f64(double %a, double %b)
+  %2 = call double @llvm.maximum.f64(double %1, double %b)
+  %3 = call double @llvm.minimumnum.f64(double %2, double %b)
+  %4 = call double @llvm.maximumnum.f64(double %3, double %b)
+  %5 = call double @llvm.sin.f64(double %4)
+  %6 = call double @llvm.cos.f64(double %5)
+  %7 = call double @llvm.pow.f64(double %6, double %b)
+  ret double %7
+}
+
+define double @copysign_f32(double %a, float %b) nounwind {
+; CHECK-LABEL: copysign_f32:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    ct.cincoffset sp, sp, -32
+; CHECK-NEXT:    ct.csw a1, 28(sp)
+; CHECK-NEXT:    ct.csw zero, 24(sp)
+; CHECK-NEXT:    ct.csc a0, 8(sp)
+; CHECK-NEXT:    ct.clc a0, 24(sp)
+; CHECK-NEXT:    ct.csc a0, 16(sp)
+; CHECK-NEXT:    ct.clbu a0, 15(sp)
+; CHECK-NEXT:    ct.clbu a1, 23(sp)
+; CHECK-NEXT:    andi a0, a0, 127
+; CHECK-NEXT:    andi a1, a1, 128
+; CHECK-NEXT:    or a0, a0, a1
+; CHECK-NEXT:    ct.csb a0, 15(sp)
+; CHECK-NEXT:    ct.clc a0, 8(sp)
+; CHECK-NEXT:    ct.cincoffset sp, sp, 32
+; CHECK-NEXT:    ct.cret
+  %b64 = fpext float %b to double
+  %r = call double @llvm.copysign.f64(double %a, double %b64)
+  ret double %r
+}
+
+define i1 @strict_fcmp(double %a, double %b) strictfp nounwind {
+; CHECK-LABEL: strict_fcmp:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    ct.cincoffset sp, sp, -16
+; CHECK-NEXT:    ct.csc ra, 8(sp) # 8-byte Folded Spill
+; CHECK-NEXT:  .LBB27_1: # Label of block must be emitted
+; CHECK-NEXT:    ct.auipcc t2, %cheriot_compartment_code_hi(__library_import_libcalls___ltdf2)
+; CHECK-NEXT:    ct.clc t2, %cheriot_compartment_lo_i(.LBB27_1)(t2)
+; CHECK-NEXT:    ct.cjalr t2
+; CHECK-NEXT:    srli a0, a0, 31
+; CHECK-NEXT:    ct.clc ra, 8(sp) # 8-byte Folded Reload
+; CHECK-NEXT:    ct.cincoffset sp, sp, 16
+; CHECK-NEXT:    ct.cret
+  %r = call i1 @llvm.experimental.constrained.fcmp.f64(double %a, double %b, metadata !"olt", metadata !"fpexcept.strict")
+  ret i1 %r
+}
+
+define i1 @strict_fcmps(double %a, double %b) strictfp nounwind {
+; CHECK-LABEL: strict_fcmps:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    ct.cincoffset sp, sp, -32
+; CHECK-NEXT:    ct.csc ra, 24(sp) # 8-byte Folded Spill
+; CHECK-NEXT:    ct.csc s0, 16(sp) # 8-byte Folded Spill
+; CHECK-NEXT:    ct.csc s1, 8(sp) # 8-byte Folded Spill
+; CHECK-NEXT:    ct.cmove s0, a1
+; CHECK-NEXT:    ct.cmove s1, a0
+; CHECK-NEXT:  .LBB28_1: # Label of block must be emitted
+; CHECK-NEXT:    ct.auipcc t2, %cheriot_compartment_code_hi(__library_import_libcalls___ltdf2)
+; CHECK-NEXT:    ct.clc t2, %cheriot_compartment_lo_i(.LBB28_1)(t2)
+; CHECK-NEXT:    ct.cjalr t2
+; CHECK-NEXT:    ct.csw a0, 4(sp) # 4-byte Folded Spill
+; CHECK-NEXT:    ct.cmove a0, s0
+; CHECK-NEXT:    ct.cmove a1, s1
+; CHECK-NEXT:  .LBB28_2: # Label of block must be emitted
+; CHECK-NEXT:    ct.auipcc t2, %cheriot_compartment_code_hi(__library_import_libcalls___ltdf2)
+; CHECK-NEXT:    ct.clc t2, %cheriot_compartment_lo_i(.LBB28_2)(t2)
+; CHECK-NEXT:    ct.cjalr t2
+; CHECK-NEXT:    ct.clw a1, 4(sp) # 4-byte Folded Reload
+; CHECK-NEXT:    or a0, a0, a1
+; CHECK-NEXT:    srli a0, a0, 31
+; CHECK-NEXT:    ct.clc ra, 24(sp) # 8-byte Folded Reload
+; CHECK-NEXT:    ct.clc s0, 16(sp) # 8-byte Folded Reload
+; CHECK-NEXT:    ct.clc s1, 8(sp) # 8-byte Folded Reload
+; CHECK-NEXT:    ct.cincoffset sp, sp, 32
+; CHECK-NEXT:    ct.cret
+  %r = call i1 @llvm.experimental.constrained.fcmps.f64(double %a, double %b, metadata !"one", metadata !"fpexcept.strict")
+  ret i1 %r
+}
+
+define double @half(double %a) nounwind {
+; CHECK-LABEL: half:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    ct.cincoffset sp, sp, -16
+; CHECK-NEXT:    ct.csc ra, 8(sp) # 8-byte Folded Spill
+; CHECK-NEXT:  .LBB29_1: # Label of block must be emitted
+; CHECK-NEXT:    ct.auipcc t2, %cheriot_compartment_code_hi(__library_import_libcalls___truncdfhf2)
+; CHECK-NEXT:    ct.clc t2, %cheriot_compartment_lo_i(.LBB29_1)(t2)
+; CHECK-NEXT:    ct.cjalr t2
+; CHECK-NEXT:  .LBB29_2: # Label of block must be emitted
+; CHECK-NEXT:    ct.auipcc t2, %cheriot_compartment_code_hi(__library_import_libcalls___extendhfsf2)
+; CHECK-NEXT:    ct.clc t2, %cheriot_compartment_lo_i(.LBB29_2)(t2)
+; CHECK-NEXT:    ct.cjalr t2
+; CHECK-NEXT:  .LBB29_3: # Label of block must be emitted
+; CHECK-NEXT:    ct.auipcc t2, %cheriot_compartment_code_hi(__library_import_libcalls___extendsfdf2)
+; CHECK-NEXT:    ct.clc t2, %cheriot_compartment_lo_i(.LBB29_3)(t2)
+; CHECK-NEXT:    ct.cjalr t2
+; CHECK-NEXT:    ct.clc ra, 8(sp) # 8-byte Folded Reload
+; CHECK-NEXT:    ct.cincoffset sp, sp, 16
+; CHECK-NEXT:    ct.cret
+  %1 = fptrunc double %a to half
+  %2 = fpext half %1 to double
+  ret double %2
+}
+
+define double @strict_half(double %a) strictfp nounwind {
+; CHECK-LABEL: strict_half:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    ct.cincoffset sp, sp, -16
+; CHECK-NEXT:    ct.csc ra, 8(sp) # 8-byte Folded Spill
+; CHECK-NEXT:  .LBB30_1: # Label of block must be emitted
+; CHECK-NEXT:    ct.auipcc t2, %cheriot_compartment_code_hi(__library_import_libcalls___truncdfhf2)
+; CHECK-NEXT:    ct.clc t2, %cheriot_compartment_lo_i(.LBB30_1)(t2)
+; CHECK-NEXT:    ct.cjalr t2
+; CHECK-NEXT:  .LBB30_2: # Label of block must be emitted
+; CHECK-NEXT:    ct.auipcc t2, %cheriot_compartment_code_hi(__library_import_libcalls___extendhfsf2)
+; CHECK-NEXT:    ct.clc t2, %cheriot_compartment_lo_i(.LBB30_2)(t2)
+; CHECK-NEXT:    ct.cjalr t2
+; CHECK-NEXT:  .LBB30_3: # Label of block must be emitted
+; CHECK-NEXT:    ct.auipcc t2, %cheriot_compartment_code_hi(__library_import_libcalls___extendsfdf2)
+; CHECK-NEXT:    ct.clc t2, %cheriot_compartment_lo_i(.LBB30_3)(t2)
+; CHECK-NEXT:    ct.cjalr t2
+; CHECK-NEXT:    ct.clc ra, 8(sp) # 8-byte Folded Reload
+; CHECK-NEXT:    ct.cincoffset sp, sp, 16
+; CHECK-NEXT:    ct.cret
+  %1 = call half @llvm.experimental.constrained.fptrunc.f16.f64(double %a, metadata !"round.dynamic", metadata !"fpexcept.strict")
+  %2 = call double @llvm.experimental.constrained.fpext.f64.f16(half %1, metadata !"fpexcept.strict")
+  ret double %2
+}
+
+define double @bfloat(double %a) nounwind {
+; CHECK-LABEL: bfloat:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    ct.cincoffset sp, sp, -16
+; CHECK-NEXT:    ct.csc ra, 8(sp) # 8-byte Folded Spill
+; CHECK-NEXT:  .LBB31_1: # Label of block must be emitted
+; CHECK-NEXT:    ct.auipcc t2, %cheriot_compartment_code_hi(__library_import_libcalls___truncdfbf2)
+; CHECK-NEXT:    ct.clc t2, %cheriot_compartment_lo_i(.LBB31_1)(t2)
+; CHECK-NEXT:    ct.cjalr t2
+; CHECK-NEXT:    slli a0, a0, 16
+; CHECK-NEXT:  .LBB31_2: # Label of block must be emitted
+; CHECK-NEXT:    ct.auipcc t2, %cheriot_compartment_code_hi(__library_import_libcalls___extendsfdf2)
+; CHECK-NEXT:    ct.clc t2, %cheriot_compartment_lo_i(.LBB31_2)(t2)
+; CHECK-NEXT:    ct.cjalr t2
+; CHECK-NEXT:    ct.clc ra, 8(sp) # 8-byte Folded Reload
+; CHECK-NEXT:    ct.cincoffset sp, sp, 16
+; CHECK-NEXT:    ct.cret
+  %1 = fptrunc double %a to bfloat
+  %2 = fpext bfloat %1 to double
+  ret double %2
+}
+
+define double @bfloat_mem(double %a, ptr addrspace(200) %p) nounwind {
+; CHECK-LABEL: bfloat_mem:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    ct.cincoffset sp, sp, -32
+; CHECK-NEXT:    ct.csc ra, 24(sp) # 8-byte Folded Spill
+; CHECK-NEXT:    ct.csc s0, 16(sp) # 8-byte Folded Spill
+; CHECK-NEXT:    ct.csc s1, 8(sp) # 8-byte Folded Spill
+; CHECK-NEXT:    ct.cmove s0, a1
+; CHECK-NEXT:    ct.clh a1, 0(a1)
+; CHECK-NEXT:    ct.csc a0, 0(sp) # 8-byte Folded Spill
+; CHECK-NEXT:    slli a0, a1, 16
+; CHECK-NEXT:  .LBB32_1: # Label of block must be emitted
+; CHECK-NEXT:    ct.auipcc t2, %cheriot_compartment_code_hi(__library_import_libcalls___extendsfdf2)
+; CHECK-NEXT:    ct.clc t2, %cheriot_compartment_lo_i(.LBB32_1)(t2)
+; CHECK-NEXT:    ct.cjalr t2
+; CHECK-NEXT:    ct.cmove s1, a0
+; CHECK-NEXT:    ct.clc a0, 0(sp) # 8-byte Folded Reload
+; CHECK-NEXT:  .LBB32_2: # Label of block must be emitted
+; CHECK-NEXT:    ct.auipcc t2, %cheriot_compartment_code_hi(__library_import_libcalls___truncdfbf2)
+; CHECK-NEXT:    ct.clc t2, %cheriot_compartment_lo_i(.LBB32_2)(t2)
+; CHECK-NEXT:    ct.cjalr t2
+; CHECK-NEXT:    ct.csh a0, 0(s0)
+; CHECK-NEXT:    ct.cmove a0, s1
+; CHECK-NEXT:    ct.clc ra, 24(sp) # 8-byte Folded Reload
+; CHECK-NEXT:    ct.clc s0, 16(sp) # 8-byte Folded Reload
+; CHECK-NEXT:    ct.clc s1, 8(sp) # 8-byte Folded Reload
+; CHECK-NEXT:    ct.cincoffset sp, sp, 32
+; CHECK-NEXT:    ct.cret
+  %1 = load bfloat, ptr addrspace(200) %p
+  %2 = fpext bfloat %1 to double
+  %3 = fptrunc double %a to bfloat
+  store bfloat %3, ptr addrspace(200) %p
+  ret double %2
+}
+
+define bfloat @strict_bfloat(double %a) strictfp nounwind {
+; CHECK-LABEL: strict_bfloat:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:    ct.cincoffset sp, sp, -16
+; CHECK-NEXT:    ct.csc ra, 8(sp) # 8-byte Folded Spill
+; CHECK-NEXT:  .LBB33_1: # Label of block must be emitted
+; CHECK-NEXT:    ct.auipcc t2, %cheriot_compartment_code_hi(__library_import_libcalls___truncdfbf2)
+; CHECK-NEXT:    ct.clc t2, %cheriot_compartment_lo_i(.LBB33_1)(t2)
+; CHECK-NEXT:    ct.cjalr t2
+; CHECK-NEXT:    ct.clc ra, 8(sp) # 8-byte Folded Reload
+; CHECK-NEXT:    ct.cincoffset sp, sp, 16
+; CHECK-NEXT:    ct.cret
+  %1 = call bfloat @llvm.experimental.constrained.fptrunc.bf16.f64(double %a, metadata !"round.dynamic", metadata !"fpexcept.strict")
+  ret bfloat %1
+}
+
 attributes #0 = { mustprogress nofree norecurse nosync nounwind willreturn memory(none) "cheri-compartment"="qoi_decode" "no-builtin-longjmp" "no-builtin-printf" "no-builtin-setjmp" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="cheriot" "target-features"="+32bit,+c,+e,+m,+relax,+unaligned-scalar-mem,+xcheri,+xcheriot,+zmmul,-a,-b,-d,-experimental-sdext,-experimental-sdtrig,-experimental-smctr,-experimental-ssctr,-experimental-svukte,-experimental-xqcia,-experimental-xqciac,-experimental-xqcicli,-experimental-xqcicm,-experimental-xqcics,-experimental-xqcicsr,-experimental-xqciint,-experimental-xqcilo,-experimental-xqcilsm,-experimental-xqcisls,-experimental-zalasr,-experimental-zicfilp,-experimental-zicfiss,-experimental-zvbc32e,-experimental-zvkgs,-f,-h,-i,-sha,-shcounterenw,-shgatpa,-shtvala,-shvsatpa,-shvstvala,-shvstvecd,-smaia,-smcdeleg,-smcsrind,-smdbltrp,-smepmp,-smmpm,-smnpm,-smrnmi,-smstateen,-ssaia,-ssccfg,-ssccptr,-sscofpmf,-sscounterenw,-sscsrind,-ssdbltrp,-ssnpm,-sspm,-ssqosid,-ssstateen,-ssstrict,-sstc,-sstvala,-sstvecd,-ssu64xl,-supm,-svade,-svadu,-svbare,-svinval,-svnapot,-svpbmt,-svvptc,-v,-xcheri-norvc,-xcvalu,-xcvbi,-xcvbitmanip,-xcvelw,-xcvmac,-xcvmem,-xcvsimd,-xmipscmove,-xmipslsp,-xsfcease,-xsfvcp,-xsfvfnrclipxfqf,-xsfvfwmaccqqq,-xsfvqmaccdod,-xsfvqmaccqoq,-xsifivecdiscarddlone,-xsifivecflushdlone,-xtheadba,-xtheadbb,-xtheadbs,-xtheadcmo,-xtheadcondmov,-xtheadfmemidx,-xtheadmac,-xtheadmemidx,-xtheadmempair,-xtheadsync,-xtheadvdot,-xventanacondops,-xwchc,-za128rs,-za64rs,-zaamo,-zabha,-zacas,-zalrsc,-zama16b,-zawrs,-zba,-zbb,-zbc,-zbkb,-zbkc,-zbkx,-zbs,-zca,-zcb,-zcd,-zce,-zcf,-zcmop,-zcmp,-zcmt,-zdinx,-zfa,-zfbfmin,-zfh,-zfhmin,-zfinx,-zhinx,-zhinxmin,-zic64b,-zicbom,-zicbop,-zicboz,-ziccamoa,-ziccif,-zicclsm,-ziccrse,-zicntr,-zicond,-zicsr,-zifencei,-zihintntl,-zihintpause,-zihpm,-zimop,-zk,-zkn,-zknd,-zkne,-zknh,-zkr,-zks,-zksed,-zksh,-zkt,-ztso,-zvbb,-zvbc,-zve32f,-zve32x,-zve64d,-zve64f,-zve64x,-zvfbfmin,-zvfbfwma,-zvfh,-zvfhmin,-zvkb,-zvkg,-zvkn,-zvknc,-zvkned,-zvkng,-zvknha,-zvknhb,-zvks,-zvksc,-zvksed,-zvksg,-zvksh,-zvkt,-zvl1024b,-zvl128b,-zvl16384b,-zvl2048b,-zvl256b,-zvl32768b,-zvl32b,-zvl4096b,-zvl512b,-zvl64b,-zvl65536b,-zvl8192b" }
 attributes #1 = { mustprogress nofree norecurse nosync nounwind willreturn memory(argmem: read) "cheri-compartment"="qoi_decode" "no-builtin-longjmp" "no-builtin-printf" "no-builtin-setjmp" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="cheriot" "target-features"="+32bit,+c,+e,+m,+relax,+unaligned-scalar-mem,+xcheri,+xcheriot,+zmmul,-a,-b,-d,-experimental-sdext,-experimental-sdtrig,-experimental-smctr,-experimental-ssctr,-experimental-svukte,-experimental-xqcia,-experimental-xqciac,-experimental-xqcicli,-experimental-xqcicm,-experimental-xqcics,-experimental-xqcicsr,-experimental-xqciint,-experimental-xqcilo,-experimental-xqcilsm,-experimental-xqcisls,-experimental-zalasr,-experimental-zicfilp,-experimental-zicfiss,-experimental-zvbc32e,-experimental-zvkgs,-f,-h,-i,-sha,-shcounterenw,-shgatpa,-shtvala,-shvsatpa,-shvstvala,-shvstvecd,-smaia,-smcdeleg,-smcsrind,-smdbltrp,-smepmp,-smmpm,-smnpm,-smrnmi,-smstateen,-ssaia,-ssccfg,-ssccptr,-sscofpmf,-sscounterenw,-sscsrind,-ssdbltrp,-ssnpm,-sspm,-ssqosid,-ssstateen,-ssstrict,-sstc,-sstvala,-sstvecd,-ssu64xl,-supm,-svade,-svadu,-svbare,-svinval,-svnapot,-svpbmt,-svvptc,-v,-xcheri-norvc,-xcvalu,-xcvbi,-xcvbitmanip,-xcvelw,-xcvmac,-xcvmem,-xcvsimd,-xmipscmove,-xmipslsp,-xsfcease,-xsfvcp,-xsfvfnrclipxfqf,-xsfvfwmaccqqq,-xsfvqmaccdod,-xsfvqmaccqoq,-xsifivecdiscarddlone,-xsifivecflushdlone,-xtheadba,-xtheadbb,-xtheadbs,-xtheadcmo,-xtheadcondmov,-xtheadfmemidx,-xtheadmac,-xtheadmemidx,-xtheadmempair,-xtheadsync,-xtheadvdot,-xventanacondops,-xwchc,-za128rs,-za64rs,-zaamo,-zabha,-zacas,-zalrsc,-zama16b,-zawrs,-zba,-zbb,-zbc,-zbkb,-zbkc,-zbkx,-zbs,-zca,-zcb,-zcd,-zce,-zcf,-zcmop,-zcmp,-zcmt,-zdinx,-zfa,-zfbfmin,-zfh,-zfhmin,-zfinx,-zhinx,-zhinxmin,-zic64b,-zicbom,-zicbop,-zicboz,-ziccamoa,-ziccif,-zicclsm,-ziccrse,-zicntr,-zicond,-zicsr,-zifencei,-zihintntl,-zihintpause,-zihpm,-zimop,-zk,-zkn,-zknd,-zkne,-zknh,-zkr,-zks,-zksed,-zksh,-zkt,-ztso,-zvbb,-zvbc,-zve32f,-zve32x,-zve64d,-zve64f,-zve64x,-zvfbfmin,-zvfbfwma,-zvfh,-zvfhmin,-zvkb,-zvkg,-zvkn,-zvknc,-zvkned,-zvkng,-zvknha,-zvknhb,-zvks,-zvksc,-zvksed,-zvksg,-zvksh,-zvkt,-zvl1024b,-zvl128b,-zvl16384b,-zvl2048b,-zvl256b,-zvl32768b,-zvl32b,-zvl4096b,-zvl512b,-zvl64b,-zvl65536b,-zvl8192b" }
 attributes #2 = { mustprogress nofree norecurse nosync nounwind willreturn memory(argmem: write) "cheri-compartment"="qoi_decode" "no-builtin-longjmp" "no-builtin-printf" "no-builtin-setjmp" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="cheriot" "target-features"="+32bit,+c,+e,+m,+relax,+unaligned-scalar-mem,+xcheri,+xcheriot,+zmmul,-a,-b,-d,-experimental-sdext,-experimental-sdtrig,-experimental-smctr,-experimental-ssctr,-experimental-svukte,-experimental-xqcia,-experimental-xqciac,-experimental-xqcicli,-experimental-xqcicm,-experimental-xqcics,-experimental-xqcicsr,-experimental-xqciint,-experimental-xqcilo,-experimental-xqcilsm,-experimental-xqcisls,-experimental-zalasr,-experimental-zicfilp,-experimental-zicfiss,-experimental-zvbc32e,-experimental-zvkgs,-f,-h,-i,-sha,-shcounterenw,-shgatpa,-shtvala,-shvsatpa,-shvstvala,-shvstvecd,-smaia,-smcdeleg,-smcsrind,-smdbltrp,-smepmp,-smmpm,-smnpm,-smrnmi,-smstateen,-ssaia,-ssccfg,-ssccptr,-sscofpmf,-sscounterenw,-sscsrind,-ssdbltrp,-ssnpm,-sspm,-ssqosid,-ssstateen,-ssstrict,-sstc,-sstvala,-sstvecd,-ssu64xl,-supm,-svade,-svadu,-svbare,-svinval,-svnapot,-svpbmt,-svvptc,-v,-xcheri-norvc,-xcvalu,-xcvbi,-xcvbitmanip,-xcvelw,-xcvmac,-xcvmem,-xcvsimd,-xmipscmove,-xmipslsp,-xsfcease,-xsfvcp,-xsfvfnrclipxfqf,-xsfvfwmaccqqq,-xsfvqmaccdod,-xsfvqmaccqoq,-xsifivecdiscarddlone,-xsifivecflushdlone,-xtheadba,-xtheadbb,-xtheadbs,-xtheadcmo,-xtheadcondmov,-xtheadfmemidx,-xtheadmac,-xtheadmemidx,-xtheadmempair,-xtheadsync,-xtheadvdot,-xventanacondops,-xwchc,-za128rs,-za64rs,-zaamo,-zabha,-zacas,-zalrsc,-zama16b,-zawrs,-zba,-zbb,-zbc,-zbkb,-zbkc,-zbkx,-zbs,-zca,-zcb,-zcd,-zce,-zcf,-zcmop,-zcmp,-zcmt,-zdinx,-zfa,-zfbfmin,-zfh,-zfhmin,-zfinx,-zhinx,-zhinxmin,-zic64b,-zicbom,-zicbop,-zicboz,-ziccamoa,-ziccif,-zicclsm,-ziccrse,-zicntr,-zicond,-zicsr,-zifencei,-zihintntl,-zihintpause,-zihpm,-zimop,-zk,-zkn,-zknd,-zkne,-zknh,-zkr,-zks,-zksed,-zksh,-zkt,-ztso,-zvbb,-zvbc,-zve32f,-zve32x,-zve64d,-zve64f,-zve64x,-zvfbfmin,-zvfbfwma,-zvfh,-zvfhmin,-zvkb,-zvkg,-zvkn,-zvknc,-zvkned,-zvkng,-zvknha,-zvknhb,-zvks,-zvksc,-zvksed,-zvksg,-zvksh,-zvkt,-zvl1024b,-zvl128b,-zvl16384b,-zvl2048b,-zvl256b,-zvl32768b,-zvl32b,-zvl4096b,-zvl512b,-zvl64b,-zvl65536b,-zvl8192b" }

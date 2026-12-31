@@ -4930,12 +4930,18 @@ void SelectionDAGLegalize::ConvertNodeToLibcall(SDNode *Node) {
   case ISD::STRICT_FMINNUM:
     ExpandFPLibCall(Node, RTLIB::getFMIN(Node->getSimpleValueType(0)), Results);
     break;
-  // FIXME: We do not have libcalls for FMAXIMUM and FMINIMUM. So, we cannot use
-  // libcall legalization for these nodes, but there is no default expasion for
-  // these nodes either (see PR63267 for example).
   case ISD::FMAXNUM:
   case ISD::STRICT_FMAXNUM:
     ExpandFPLibCall(Node, RTLIB::getFMAX(Node->getSimpleValueType(0)), Results);
+    break;
+  // FIXME: Upstream the FMINIMUM and FMAXIMUM cases.
+  case ISD::FMINIMUM:
+    ExpandFPLibCall(Node, RTLIB::getFMINIMUM(Node->getSimpleValueType(0)),
+                    Results);
+    break;
+  case ISD::FMAXIMUM:
+    ExpandFPLibCall(Node, RTLIB::getFMAXIMUM(Node->getSimpleValueType(0)),
+                    Results);
     break;
   case ISD::FMINIMUMNUM:
     ExpandFPLibCall(Node, RTLIB::getFMINIMUM_NUM(Node->getSimpleValueType(0)),

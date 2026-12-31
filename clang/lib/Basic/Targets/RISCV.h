@@ -32,8 +32,10 @@ class RISCVTargetInfo : public TargetInfo {
   void setDataLayout(ArrayRef<std::string> Features) {
     IsABICHERIoT = ABI == "cheriot" || ABI == "cheriot-baremetal";
     IsABICHERIoTBareMetal = ABI == "cheriot-baremetal";
-    if (IsABICHERIoT)
+    if (IsABICHERIoT) {
       EmptyParameterListIsVoid = true;
+      TLSSupported = false;
+    }
     resetDataLayout(
         getTriple().computeDataLayout(ABI, llvm::join(Features, ",")));
   }

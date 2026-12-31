@@ -999,7 +999,7 @@ RISCVTargetLowering::RISCVTargetLowering(const TargetMachine &TM,
 
   if (Subtarget.hasVendorXMIPSCBOP())
     setOperationAction(ISD::PREFETCH, MVT::Other, Custom);
-  else
+  else if (!IsCheriPureCap)
     setOperationAction(ISD::PREFETCH, MVT::Other, Legal);
 
   setAtomicLoadExtAction(ISD::SEXTLOAD, XLenVT, {MVT::i8, MVT::i16}, Legal);

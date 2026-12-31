@@ -1494,7 +1494,7 @@ SDValue DAGTypeLegalizer::SoftenFloatOp_FCOPYSIGN(SDNode *N) {
                                                          DAG.getDataLayout())));
     RHS = DAG.getNode(ISD::TRUNCATE, dl, ILVT, RHS);
   } else if (SizeDiff < 0) {
-    RHS = DAG.getNode(ISD::ANY_EXTEND, dl, LVT, RHS);
+    RHS = DAG.getNode(ISD::ANY_EXTEND, dl, ILVT, RHS);
     RHS =
         DAG.getNode(ISD::SHL, dl, ILVT, RHS,
                     DAG.getConstant(-SizeDiff, dl,

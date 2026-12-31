@@ -69,6 +69,7 @@ class RISCVTargetInfo : public TargetInfo {
       if (ABI == "cheriot-baremetal")
         IsABICHERIoTBareMetal = true;
       EmptyParameterListIsVoid = true;
+      TLSSupported = false;
     }
 
     // Only set globals address space to 200 for cap-table mode

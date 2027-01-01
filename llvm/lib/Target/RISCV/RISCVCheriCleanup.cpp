@@ -154,7 +154,7 @@ bool RISCVCheriCleanupOpt::runOnMachineFunction(MachineFunction &MF) {
         uint32_t SafeSize = 0;
         // When there is only a single derefence, keep track of its offset for
         // emitting the optimized sequence.
-        size_t Offset = 0;
+        int64_t Offset = 0;
         // If this is the definition of a global, then we know the size.  Allow
         // any loads in that size to be safe.
         bool HasCheriotImportAttr = false;
@@ -170,7 +170,13 @@ bool RISCVCheriCleanupOpt::runOnMachineFunction(MachineFunction &MF) {
         }
 
         bool UnsafeUse = false;
-        for (auto &UI : MRI.use_instructions(MI.getOperand(0).getReg())) {
+        for (auto &Use : MRI.use_operands(MI.getOperand(0).getReg())) {
+          // Operand 1 is the base address for all of the opcodes below.
+          if (Use.getOperandNo() != 1) {
+            UnsafeUse = true;
+            break;
+          }
+          auto &UI = *Use.getParent();
           size_t OpSize = 0;
           bool HasOffset = true;
           switch (UI.getOpcode()) {
@@ -209,10 +215,11 @@ bool RISCVCheriCleanupOpt::runOnMachineFunction(MachineFunction &MF) {
           }
           if (HasOffset) {
             Offset = UI.getOperand(2).getImm();
-            if (Offset == 0)
+            // Assume offset 0 is safe if the size is unknown.
+            if (Offset == 0 && SafeSize == 0)
               continue;
           }
-          if (Offset + OpSize <= SafeSize)
+          if (Offset >= 0 && Offset + OpSize <= SafeSize)
             continue;
           UnsafeUse = true;
           break;

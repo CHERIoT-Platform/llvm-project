@@ -400,3 +400,15 @@ entry:
   %0 = tail call fastcc addrspace(200) ptr addrspace(200) @llvm.cheri.cap.bounds.set.i32(ptr addrspace(200) @ig_s32, i32 4)
   ret ptr addrspace(200) %0
 }
+
+define void @store_address(ptr addrspace(200) %p) addrspace(200) {
+; CHECK-LABEL: store_address:
+; CHECK:       # %bb.0:
+; CHECK-NEXT:  .LBB27_1: # Label of block must be emitted
+; CHECK-NEXT:    ct.auipcc.data a1, %cheriot_compartment_data_hi(gv_u32)
+; CHECK-NEXT:    ct.csw a0, %cheriot_compartment_lo_s(.LBB27_1)(a1)
+; CHECK-NEXT:    ct.cret
+  %1 = ptrtoint ptr addrspace(200) %p to i32
+  store i32 %1, ptr addrspace(200) @gv_u32
+  ret void
+}

@@ -1323,6 +1323,10 @@ void CodeGenFunction::StartFunction(GlobalDecl GD, QualType RetTy,
                           CGM.getNaturalTypeAlignment(RetTy), KnownNonNull);
   } else {
     ReturnValue = CreateIRTempWithoutCast(RetTy, "retval");
+    // Don't leak registers or the stack to other compartments through members
+    // that are left unset.
+    if (getTarget().getABI() == "cheriot" && RetTy->isRecordType())
+      EmitNullInitialization(ReturnValue, RetTy);
 
     // Tell the epilog emitter to autorelease the result.  We do this
     // now so that various specialized functions can suppress it

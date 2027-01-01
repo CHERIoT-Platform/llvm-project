@@ -6,6 +6,7 @@ target triple = "riscv32-unknown-unknown"
 
 %struct.Smallish = type { i32, i32, i32 }
 %struct.Big = type { [128 x i8] }
+%struct.Demoted = type { i8 addrspace(200)*, i32, i32 }
 
 ; Function Attrs: minsize mustprogress nounwind optsize
 define hidden i32 @_Z1hv() local_unnamed_addr addrspace(200) #0 {
@@ -53,6 +54,23 @@ entry:
 
 ; Function Attrs: minsize optsize
 declare dso_local cheriot_compartmentcallcc void @_Z1gv(%struct.Big addrspace(200)* sret(%struct.Big) align 1) local_unnamed_addr addrspace(200) #2
+
+; Function Attrs: minsize mustprogress nounwind optsize
+define hidden void @_Z1jv() local_unnamed_addr addrspace(200) #0 {
+entry:
+  ; CHECK-LABEL: _Z1jv:
+  ; Check that the stack slot for a demoted result is zeroed and bounded.
+  ; CHECK: csc	zero, 16(sp)
+  ; CHECK: csc	zero, 8(sp)
+  ; CHECK: cincoffset	a0, sp, 8
+  ; CHECK: csetbounds	a0, a0, 16
+  ; CHECK: auipcc	t1, %cheriot_compartment_code_hi(__import_sret__Z1kv)
+  %call = notail call cheriot_compartmentcallcc %struct.Demoted @_Z1kv() #4
+  ret void
+}
+
+; Function Attrs: minsize optsize
+declare dso_local cheriot_compartmentcallcc %struct.Demoted @_Z1kv() local_unnamed_addr addrspace(200) #2
 
 attributes #0 = { minsize mustprogress nounwind optsize "frame-pointer"="none" "min-legal-vector-width"="0" "no-builtins" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="cheriot" "target-features"="+relax,+xcheri,-64bit,-save-restore" }
 attributes #1 = { argmemonly mustprogress nofree nosync nounwind willreturn }

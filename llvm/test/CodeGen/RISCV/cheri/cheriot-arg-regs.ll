@@ -58,6 +58,22 @@ entry:
 ; Function Attrs: minsize optsize
 declare dso_local i32 @manyIntsExt(i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32) local_unnamed_addr addrspace(200) #2
 
+; Function Attrs: minsize nounwind optsize
+define dso_local void @callLongDouble() local_unnamed_addr addrspace(200) #1 {
+entry:
+  ; CHECK-LABEL: callLongDouble:
+  ; Passed indirectly, in a bounded stack slot.
+  ; CHECK: csetbounds	a0, a0, 16
+  ; Call the function
+  ; CHECK: longDoubleExt
+  ; CHECK: cret
+  call void @longDoubleExt(fp128 0xL0) #5
+  ret void
+}
+
+; Function Attrs: minsize optsize
+declare dso_local void @longDoubleExt(fp128) local_unnamed_addr addrspace(200) #2
+
 ; Function Attrs: minsize mustprogress nofree norecurse nosync nounwind optsize readonly willreturn
 define dso_local i32 @manyCaps(i32 addrspace(200)* nocapture readonly %a0, i32 addrspace(200)* nocapture readonly %a1, i32 addrspace(200)* nocapture readonly %a2, i32 addrspace(200)* nocapture readonly %a3, i32 addrspace(200)* nocapture readonly %a4, i32 addrspace(200)* nocapture readonly %a5, i32 addrspace(200)* nocapture readonly %a6, i32 addrspace(200)* nocapture readonly %a7, i32 addrspace(200)* nocapture readonly %a8, i32 addrspace(200)* nocapture readonly %a9, i32 addrspace(200)* nocapture readonly %a10) local_unnamed_addr addrspace(200) #3 {
 entry:

@@ -11629,7 +11629,21 @@ TargetLowering::LowerCallTo(TargetLowering::CallLoweringInfo &CLI) const {
     Type *StackSlotPtrType = PointerType::get(Context, DL.getAllocaAddrSpace());
 
     DemoteStackSlot = CLI.DAG.getFrameIndex(DemoteStackIdx, getFrameIndexTy(DL));
-    ArgListEntry Entry(DemoteStackSlot, StackSlotPtrType);
+    SDValue Size = CLI.DAG.getIntPtrConstant(TySize, CLI.DL);
+    // The callee must not see the previous contents of the stack slot.
+    if (CLI.CallConv == CallingConv::CHERIoT_CompartmentCall)
+      CLI.Chain = CLI.DAG.getMemset(
+          CLI.Chain, CLI.DL, DemoteStackSlot,
+          CLI.DAG.getConstant(0, CLI.DL, MVT::i8), Size, Alignment,
+          /*isVol=*/false, /*AlwaysInline=*/false, /*CI=*/nullptr,
+          MachinePointerInfo::getFixedStack(MF, DemoteStackIdx));
+
+    SDValue SRetPtr = DemoteStackSlot;
+    if (SRetPtr.getValueType().isFatPointer())
+      SRetPtr = CLI.DAG.getCSetBounds(SRetPtr, CLI.DL, Size, Alignment,
+                                      "sret demotion",
+                                      cheri::SetBoundsPointerSource::Stack);
+    ArgListEntry Entry(SRetPtr, StackSlotPtrType);
     Entry.IsSRet = true;
     Entry.Alignment = Alignment;
     CLI.getArgs().insert(CLI.getArgs().begin(), Entry);

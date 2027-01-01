@@ -132,6 +132,30 @@ entry:
   ret ptr addrspace(200) %0
 }
 
+define void @storeAddress(ptr addrspace(200) %out) addrspace(200) {
+  ; CHECK-LABEL: storeAddress:
+  ; CHECK: csetbounds
+  ; CHECK-SAME: (ia)
+  store ptr addrspace(200) @ia, ptr addrspace(200) %out
+  ret void
+}
+
+define i32 @loadBeforeStart() addrspace(200) {
+  ; CHECK-LABEL: loadBeforeStart:
+  ; CHECK: csetbounds
+  ; CHECK-SAME: (ia)
+  %1 = load i32, ptr addrspace(200) getelementptr (i8, ptr addrspace(200) @ia, i32 -4)
+  ret i32 %1
+}
+
+define i32 @loadTooWide() addrspace(200) {
+  ; CHECK-LABEL: loadTooWide:
+  ; CHECK: csetbounds
+  ; CHECK-SAME: (ca)
+  %1 = load i32, ptr addrspace(200) @ca
+  ret i32 %1
+}
+
 attributes #0 = { mustprogress nofree norecurse nosync nounwind readonly willreturn "frame-pointer"="none" "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="cheriot" "target-features"="+relax,+xcheri,-64bit,-save-restore" }
 attributes #1 = { mustprogress nofree norecurse nosync nounwind readnone willreturn "frame-pointer"="none" "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="cheriot" "target-features"="+relax,+xcheri,-64bit,-save-restore" }
 attributes #2 = { mustprogress nofree norecurse nosync nounwind willreturn writeonly "frame-pointer"="none" "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" "target-cpu"="cheriot" "target-features"="+relax,+xcheri,-64bit,-save-restore" }

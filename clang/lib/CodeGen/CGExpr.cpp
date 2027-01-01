@@ -667,6 +667,12 @@ EmitMaterializeTemporaryExpr(const MaterializeTemporaryExpr *M) {
     default:
       break;
     }
+    // Don't leak registers or the stack to other compartments if this is copied
+    // into the returned struct.
+    if (getTarget().getABI() == "cheriot" &&
+        hasAggregateEvaluationKind(E->getType()) && !FnRetTy.isNull() &&
+        FnRetTy->isRecordType())
+      EmitNullInitialization(Object, E->getType());
     EmitAnyExprToMem(E, Object, Qualifiers(), /*IsInit*/true);
   }
   pushTemporaryCleanup(*this, M, E, Object);

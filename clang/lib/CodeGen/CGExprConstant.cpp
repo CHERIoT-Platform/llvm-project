@@ -49,7 +49,7 @@ llvm::Constant *getPadding(const CodeGenModule &CGM, CharUnits PadSize) {
   llvm::Type *Ty = CGM.CharTy;
   if (PadSize > CharUnits::One())
     Ty = llvm::ArrayType::get(Ty, PadSize.getQuantity());
-  if (CGM.shouldZeroInitPadding()) {
+  if (CGM.shouldZeroInitPadding() || CGM.getTarget().getABI() == "cheriot") {
     return llvm::Constant::getNullValue(Ty);
   }
   return llvm::UndefValue::get(Ty);

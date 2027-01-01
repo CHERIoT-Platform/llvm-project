@@ -23,9 +23,8 @@ S local() {
   return o.s;
 }
 
-// FIXME: Unions copied from a constant should be zeroed too.
 // CHECK-LABEL: @_Z12static_constv(
-// CHECK: ret [2 x i32] [i32 1, i32 undef]
+// CHECK: ret [2 x i32] [i32 1, i32 0]
 U static_const() {
   static const U u = {1};
   return u;

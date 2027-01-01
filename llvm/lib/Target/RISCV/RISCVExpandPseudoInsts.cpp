@@ -620,8 +620,8 @@ bool RISCVExpandPseudo::expandAuicgpInstPair(
   DebugLoc DL = MI.getDebugLoc();
   auto *MF = MBB.getParent();
 
-  assert(MI.getNumOperands() <= 3);
-  bool IsStore = MI.getNumOperands() == 3;
+  assert(MI.getNumExplicitOperands() <= 3);
+  bool IsStore = MI.getNumExplicitOperands() == 3;
   Register TmpReg = MI.getOperand(0).getReg();
   Register DestReg = MI.getOperand(IsStore ? 1 : 0).getReg();
   const MachineOperand &Symbol = MI.getOperand(IsStore ? 2 : 1);
@@ -687,7 +687,7 @@ bool RISCVExpandPseudo::expandAuipccInstPair(
   MachineInstr &MI = *MBBI;
   DebugLoc DL = MI.getDebugLoc();
 
-  bool HasTmpReg = MI.getNumOperands() > 2;
+  bool HasTmpReg = MI.getNumExplicitOperands() > 2;
   Register DestReg = MI.getOperand(0).getReg();
   Register TmpReg = MI.getOperand(HasTmpReg ? 1 : 0).getReg();
   if (RISCV::GPRRegClass.contains(TmpReg)) {
@@ -928,7 +928,7 @@ bool RISCVExpandPseudo::expandDerefCapLoadLocalCap(
     MachineBasicBlock::iterator &NextMBBI, unsigned DerefOpcode) {
   auto ABI = MBB.getParent()->getSubtarget<RISCVSubtarget>().getTargetABI();
   if (ABI == RISCVABI::ABI_CHERIOT || ABI == RISCVABI::ABI_CHERIOT_BAREMETAL) {
-    bool IsStore = MBBI->getNumOperands() == 3;
+    bool IsStore = MBBI->getNumExplicitOperands() == 3;
     const MachineOperand &Symbol = MBBI->getOperand(IsStore ? 2 : 1);
     const GlobalVariable *GV = cast<GlobalVariable>(Symbol.getGlobal());
     if (IsStore || !GV->isConstant())

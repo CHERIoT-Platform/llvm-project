@@ -30,9 +30,8 @@ U static_const() {
   return u;
 }
 
-// FIXME: Structs copied out of a temporary should be zeroed too.
 // CHECK-LABEL: @_Z9temporaryv(
-// CHECK: ret [2 x i32] [i32 1, i32 undef]
+// CHECK: ret [2 x i32] [i32 1, i32 0]
 S temporary() {
   struct T { S s; };
   return T{S()}.s;

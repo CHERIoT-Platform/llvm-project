@@ -16,9 +16,8 @@ union U {
 // CHECK: ret [2 x i32] [i32 1, i32 0]
 S constructor() { return S(); }
 
-// FIXME: Structs copied out of a local should be zeroed too.
 // CHECK-LABEL: @_Z5localv(
-// CHECK: ret [2 x i32] [i32 1, i32 undef]
+// CHECK: ret [2 x i32] [i32 1, i32 0]
 S local() {
   struct { S s; } o;
   return o.s;

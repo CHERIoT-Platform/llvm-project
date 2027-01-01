@@ -2050,6 +2050,12 @@ void CodeGenFunction::EmitAutoVarInit(const AutoVarEmission &emission) {
     return emitZeroOrPatternForAutoVarInit(type, D, Loc);
   };
 
+  // Don't leak registers or the stack to other compartments if this is copied
+  // into the returned struct.
+  if (getTarget().getABI() == "cheriot" && hasAggregateEvaluationKind(type) &&
+      !FnRetTy.isNull() && FnRetTy->isRecordType())
+    EmitNullInitialization(Loc, type);
+
   if (isTrivialInitializer(Init))
     return initializeWhatIsTechnicallyUninitialized(Loc);
 

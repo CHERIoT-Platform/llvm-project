@@ -870,6 +870,12 @@ ABIArgInfo RISCVABIInfo::classifyArgumentType(QualType Ty, bool IsFixed,
     return ABIArgInfo::getDirect();
   }
 
+  // Passing the fields separately would drop tail padding, e.g. a trailing int
+  // would only take up 4 bytes, but va_arg steps over the whole struct.
+  if (!IsFixed && CapRegsForStruct == 2)
+    return ABIArgInfo::getDirect(
+        llvm::ArrayType::get(CGT.getCGM().Int8CheriCapTy, 2));
+
   if (ForcePassInCapRegs)
     return ABIArgInfo::getDirect();
 
@@ -941,11 +947,13 @@ RValue RISCVABIInfo::EmitVAArg(CodeGenFunction &CGF, Address VAListAddr,
   // 2×XLEN-bit alignment and size at most 2×XLEN bits like `long long`,
   // `unsigned long long` and `double` to have 4-byte alignment. This
   // behavior may be changed when RV32E/ILP32E is ratified.
-  // NOTE: Cheriot does not use the GCC workaround behavior.
+  // NOTE: Cheriot uses 8-byte alignment instead, since callers never align
+  // variadic arguments to more than a capability.
   StringRef TargetABI = getTarget().getABI();
   bool IsCheriot = TargetABI == "cheriot" || TargetABI == "cheriot-baremetal";
-  if (EABI && XLen == 32 && !IsCheriot)
-    TInfo.Align = std::min(TInfo.Align, CharUnits::fromQuantity(4));
+  if (EABI && XLen == 32)
+    TInfo.Align =
+        std::min(TInfo.Align, CharUnits::fromQuantity(IsCheriot ? 8 : 4));
 
   uint64_t Size = TInfo.Width.getQuantity() * 8;
 
@@ -954,9 +962,9 @@ RValue RISCVABIInfo::EmitVAArg(CodeGenFunction &CGF, Address VAListAddr,
       Ty->isCHERICapabilityType(getContext()) || CapRegsForStruct == 1;
 
   // Arguments bigger than 2*Xlen bytes are passed indirectly, as are
-  // capabilities for the hybrid ABI.
+  // capabilities for the hybrid ABI. Two-capability structs are direct.
   bool IsIndirect =
-      TInfo.Width > 2 * SlotSize ||
+      (TInfo.Width > 2 * SlotSize && CapRegsForStruct != 2) ||
       (!getContext().getTargetInfo().areAllPointersCapabilities() &&
        IsSingleCapability);
 

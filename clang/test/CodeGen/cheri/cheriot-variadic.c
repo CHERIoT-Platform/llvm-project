@@ -33,3 +33,42 @@ double bar(const char* c, ...) {
     va_end(ap);
     return f;
 }
+
+typedef struct {
+  int a;
+  void *b;
+} baz_t;
+
+// Make sure that callers and va_arg agree on the struct's layout.
+// CHECK-LABEL: @baz_callee
+// CHECK: getelementptr inbounds {{.*}}, i32 16
+void *baz_callee(int n, ...) {
+  va_list ap;
+  va_start(ap, n);
+  baz_t x = va_arg(ap, baz_t);
+  va_end(ap);
+  return x.b;
+}
+
+// CHECK-LABEL: @baz_caller
+// CHECK: @baz_callee(i32 {{[^,]*}}, [2 x ptr addrspace(200)]
+void *baz_caller(baz_t x) {
+  return baz_callee(1, x);
+}
+
+typedef struct {
+  _Alignas(16) void *a;
+  void *b;
+} qux_t;
+
+// Variadic arguments are only aligned to 8 bytes, whatever their type.
+// CHECK-LABEL: @qux
+// CHECK-NOT: i32 -16
+// CHECK: ret
+void *qux(int n, ...) {
+  va_list ap;
+  va_start(ap, n);
+  qux_t x = va_arg(ap, qux_t);
+  va_end(ap);
+  return x.b;
+}

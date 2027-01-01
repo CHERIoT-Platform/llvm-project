@@ -904,6 +904,12 @@ ABIArgInfo RISCVABIInfo::classifyArgumentType(QualType Ty, bool IsFixed,
     return ABIArgInfo::getDirect();
   }
 
+  // Passing the fields separately would drop tail padding, e.g. a trailing int
+  // would only take up 4 bytes, but va_arg steps over the whole struct.
+  if (!IsFixed && CapRegsForStruct == 2)
+    return ABIArgInfo::getDirect(
+        llvm::ArrayType::get(CGT.getCGM().Int8CheriCapTy, 2));
+
   if (ForcePassInCapRegs)
     return ABIArgInfo::getDirect();
 
@@ -974,9 +980,9 @@ RValue RISCVABIInfo::EmitVAArg(CodeGenFunction &CGF, Address VAListAddr,
       Ty->isCHERICapabilityType(getContext()) || CapRegsForStruct == 1;
 
   // Arguments bigger than 2*XLEN bits are passed indirectly, as are
-  // capabilities for the hybrid ABI.
+  // capabilities for the hybrid ABI. Two-capability structs are direct.
   bool IsIndirect =
-      TInfo.Width > 2 * SlotSize ||
+      (TInfo.Width > 2 * SlotSize && CapRegsForStruct != 2) ||
       (!getContext().getTargetInfo().areAllPointersCapabilities() &&
        IsSingleCapability);
   // Direct _BitInt arguments use their natural alignment even when the C type
@@ -989,11 +995,13 @@ RValue RISCVABIInfo::EmitVAArg(CodeGenFunction &CGF, Address VAListAddr,
   // `unsigned long long`, `double` and `__int128` to have XLEN-byte alignment
   // for ILP32E and LP64E. This behavior may be changed when RV32E/ILP32E is
   // ratified.
-  // NOTE: Cheriot does not use the GCC workaround behavior.
+  // NOTE: Cheriot uses 8-byte alignment instead, since callers never align
+  // variadic arguments to more than a capability.
   StringRef TargetABI = getTarget().getABI();
   bool IsCheriot = TargetABI == "cheriot" || TargetABI == "cheriot-baremetal";
-  if (EABI && !IsCheriot)
-    TInfo.Align = std::min(TInfo.Align, SlotSize);
+  if (EABI)
+    TInfo.Align = std::min(
+        TInfo.Align, IsCheriot ? CharUnits::fromQuantity(8) : SlotSize);
 
   return emitVoidPtrVAArg(CGF, VAListAddr, Ty, IsIndirect, TInfo, SlotSize,
                           /*AllowHigherAlign=*/true, Slot);

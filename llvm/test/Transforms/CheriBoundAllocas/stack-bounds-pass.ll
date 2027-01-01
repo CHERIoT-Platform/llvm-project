@@ -195,3 +195,27 @@ entry:
   %i8 = bitcast ptr addrspace(200) %x to ptr addrspace(200)
   ret ptr addrspace(200) %i8
 }
+
+define [1 x ptr addrspace(200)] @insertvalue() addrspace(200) {
+; DEFAULT-OPAQUE-LABEL: @insertvalue(
+; DEFAULT-OPAQUE-NEXT:    [[X:%.*]] = alloca i32, align 4, addrspace(200)
+; DEFAULT-OPAQUE-NEXT:    [[TMP1:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.bounded.stack.cap.i64(ptr addrspace(200) [[X]], i64 4)
+; DEFAULT-OPAQUE-NEXT:    [[AGG:%.*]] = insertvalue [1 x ptr addrspace(200)] poison, ptr addrspace(200) [[TMP1]], 0
+; DEFAULT-OPAQUE-NEXT:    ret [1 x ptr addrspace(200)] [[AGG]]
+;
+; IF-NEEDED-SINGLE-OPAQUE-LABEL: @insertvalue(
+; IF-NEEDED-SINGLE-OPAQUE-NEXT:    [[X:%.*]] = alloca i32, align 4, addrspace(200)
+; IF-NEEDED-SINGLE-OPAQUE-NEXT:    [[TMP1:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.bounded.stack.cap.i64(ptr addrspace(200) [[X]], i64 4)
+; IF-NEEDED-SINGLE-OPAQUE-NEXT:    [[AGG:%.*]] = insertvalue [1 x ptr addrspace(200)] poison, ptr addrspace(200) [[TMP1]], 0
+; IF-NEEDED-SINGLE-OPAQUE-NEXT:    ret [1 x ptr addrspace(200)] [[AGG]]
+;
+; IF-NEEDED-PER-USE-OPAQUE-LABEL: @insertvalue(
+; IF-NEEDED-PER-USE-OPAQUE-NEXT:    [[X:%.*]] = alloca i32, align 4, addrspace(200)
+; IF-NEEDED-PER-USE-OPAQUE-NEXT:    [[TMP1:%.*]] = call addrspace(200) ptr addrspace(200) @llvm.cheri.bounded.stack.cap.i64(ptr addrspace(200) [[X]], i64 4)
+; IF-NEEDED-PER-USE-OPAQUE-NEXT:    [[AGG:%.*]] = insertvalue [1 x ptr addrspace(200)] poison, ptr addrspace(200) [[TMP1]], 0
+; IF-NEEDED-PER-USE-OPAQUE-NEXT:    ret [1 x ptr addrspace(200)] [[AGG]]
+;
+  %x = alloca i32, align 4, addrspace(200)
+  %agg = insertvalue [1 x ptr addrspace(200)] poison, ptr addrspace(200) %x, 0
+  ret [1 x ptr addrspace(200)] %agg
+}

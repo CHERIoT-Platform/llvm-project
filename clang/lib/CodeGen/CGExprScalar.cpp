@@ -4583,7 +4583,8 @@ LValue ScalarExprEmitter::EmitCompoundAssignLValue(
           !(AtomicValueTy->isUnsignedIntegerType() &&
             CGF.SanOpts.has(SanitizerKind::UnsignedIntegerOverflow)) &&
           CGF.getLangOpts().getSignedOverflowBehavior() !=
-              LangOptions::SOB_Trapping;
+              LangOptions::SOB_Trapping &&
+          !AtomicValueTy->isCHERICapabilityType(CGF.getContext());
     }
     if (CanEmitAtomicRMW) {
       llvm::AtomicRMWInst::BinOp AtomicOp = llvm::AtomicRMWInst::BAD_BINOP;

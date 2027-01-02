@@ -26946,6 +26946,11 @@ SDValue RISCVTargetLowering::LowerCall(CallLoweringInfo &CLI,
                            MachinePointerInfo::getFixedStack(MF, FI)));
         }
         ArgValue = SpillSlot;
+        if (PtrVT.isFatPointer())
+          ArgValue = DAG.getCSetBounds(SpillSlot, DL,
+                                       DAG.getTypeSize(DL, XLenVT, StoredSize),
+                                       StackAlign, "indirect argument",
+                                       cheri::SetBoundsPointerSource::Stack);
       }
     } else {
       ArgValue = convertValVTToLocVT(DAG, ArgValue, VA, DL, Subtarget);

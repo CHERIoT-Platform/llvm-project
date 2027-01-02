@@ -14,7 +14,7 @@ define void @a() nounwind {
 ; CHECK-NEXT:    daddiu $1, $1, %pcrel_lo(_CHERI_CAPABILITY_TABLE_-4)
 ; CHECK-NEXT:    cgetpccincoffset $c1, $1
 ; CHECK-NEXT:    clcbi $c12, %capcall20(_ZN13libcore_cheri5slice29_$LT$impl$u20$$u5b$T$u5d$$GT$4iter17h36a7eda044ca512cE)($c1)
-; CHECK-NEXT:    cincoffset $c3, $c11, 0
+; CHECK-NEXT:    csetbounds $c3, $c11, 48
 ; CHECK-NEXT:    daddiu $4, $zero, 0
 ; CHECK-NEXT:    daddiu $5, $zero, 6
 ; CHECK-NEXT:    cjalr $c12, $c17

@@ -187,11 +187,12 @@ define i32 @unaligned_fp128(fp128 addrspace(200)* nocapture readonly %arg, fp128
 ; RV32IFXCHERI-NEXT:    clw s4, 12(a1)
 ; RV32IFXCHERI-NEXT:    clw a1, 0(a0)
 ; RV32IFXCHERI-NEXT:    clw a2, 4(a0)
-; RV32IFXCHERI-NEXT:    clw a0, 8(a0)
-; RV32IFXCHERI-NEXT:    clw a3, 12(s0)
-; RV32IFXCHERI-NEXT:    csw a3, 28(sp)
-; RV32IFXCHERI-NEXT:    csw a0, 24(sp)
-; RV32IFXCHERI-NEXT:    cincoffset a0, sp, 16
+; RV32IFXCHERI-NEXT:    clw a3, 8(a0)
+; RV32IFXCHERI-NEXT:    clw a0, 12(a0)
+; RV32IFXCHERI-NEXT:    cincoffset a4, sp, 16
+; RV32IFXCHERI-NEXT:    csw a0, 28(sp)
+; RV32IFXCHERI-NEXT:    csetbounds a0, a4, 16
+; RV32IFXCHERI-NEXT:    csw a3, 24(sp)
 ; RV32IFXCHERI-NEXT:    csw a2, 20(sp)
 ; RV32IFXCHERI-NEXT:    csw a1, 16(sp)
 ; RV32IFXCHERI-NEXT:    ccall __trunctfdf2

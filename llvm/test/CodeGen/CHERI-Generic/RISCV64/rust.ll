@@ -11,6 +11,7 @@ define void @a() nounwind {
 ; CHECK-NEXT:    cincoffset sp, sp, -64
 ; CHECK-NEXT:    csc ra, 48(sp) # 16-byte Folded Spill
 ; CHECK-NEXT:    cincoffset a0, sp, 0
+; CHECK-NEXT:    csetbounds a0, a0, 48
 ; CHECK-NEXT:    li a2, 6
 ; CHECK-NEXT:    cmove a1, zero
 ; CHECK-NEXT:    li a3, 0

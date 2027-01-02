@@ -16,6 +16,8 @@ define void @a() nounwind {
 ; CHECK-NEXT:    csw a0, 0(sp)
 ; CHECK-NEXT:    cincoffset a0, sp, 16
 ; CHECK-NEXT:    cincoffset a2, sp, 0
+; CHECK-NEXT:    csetbounds a0, a0, 24
+; CHECK-NEXT:    csetbounds a2, a2, 16
 ; CHECK-NEXT:    csw zero, 8(sp)
 ; CHECK-NEXT:    csw zero, 4(sp)
 ; CHECK-NEXT:    ccall _ZN13libcore_cheri5slice29_$LT$impl$u20$$u5b$T$u5d$$GT$4iter17h36a7eda044ca512cE
